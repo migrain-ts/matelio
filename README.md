@@ -21,7 +21,7 @@ pnpm dev
 
 - Web: http://localhost:3000
 - API: http://localhost:3001 (`/docs` for Swagger)
-- Mailpit UI: http://localhost:8025
+- Mailpit UI: http://localhost:8026
 
 ## Documentation
 
