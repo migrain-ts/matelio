@@ -26,10 +26,19 @@ pnpm dev
 Other useful commands:
 
 ```bash
-pnpm test        # all unit and integration tests
+pnpm test        # unit and integration tests (e2e excluded)
 pnpm build       # build every app and package
 pnpm lint        # eslint across the workspace
 pnpm typecheck   # strict TypeScript across the workspace
+```
+
+End-to-end tests (Playwright) need the compose stack running, built apps and
+the browsers installed once:
+
+```bash
+pnpm build
+pnpm --filter @matelio/e2e exec playwright install --with-deps chromium
+pnpm test:e2e
 ```
 
 ## Environment variables

@@ -1,3 +1,4 @@
+import './bootstrap-env';
 import { Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { env } from './env';

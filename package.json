@@ -10,7 +10,8 @@
     "build": "turbo run build",
     "lint": "turbo run lint",
     "typecheck": "turbo run typecheck",
-    "test": "turbo run test",
+    "test": "turbo run test --filter=!@matelio/e2e",
+    "test:e2e": "turbo run test --filter=@matelio/e2e",
     "format": "prettier --write ."
   },
   "devDependencies": {
