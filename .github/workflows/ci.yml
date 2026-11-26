@@ -60,7 +60,59 @@ jobs:
         run: pnpm typecheck
 
       - name: Test
-        run: pnpm test
+        run: pnpm turbo run test --filter=!@matelio/e2e
 
       - name: Build
         run: pnpm build
+
+  e2e:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: matelio
+          POSTGRES_PASSWORD: matelio
+          POSTGRES_DB: matelio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U matelio -d matelio"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+      redis:
+        image: redis:7-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.14.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma client
+        run: pnpm --filter @matelio/database generate
+
+      - name: Build apps
+        run: pnpm build
+
+      - name: Install Playwright chromium
+        run: pnpm --filter @matelio/e2e exec playwright install --with-deps chromium
+
+      - name: Run e2e tests
+        run: pnpm turbo run test --filter=@matelio/e2e
