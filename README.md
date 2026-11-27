@@ -16,6 +16,7 @@ Open-source asset management for small and mid-sized organizations — every ass
 cp .env.example .env
 docker compose up -d
 pnpm install
+pnpm db:setup   # apply migrations + seed the first owner
 pnpm dev
 ```
 
@@ -62,6 +63,7 @@ Emails go through Mailpit in dev (UI on http://localhost:8026).
 | `API_PORT`     | api          | HTTP port of the api (default 3001)                     |
 | `WEB_ORIGIN`   | api          | Origin allowed by CORS (the web app)                    |
 | `API_URL`      | web          | Base URL of the api, fetched server-side                |
+| `NEXT_PUBLIC_API_URL` | web   | Base URL of the api for browser-side calls              |
 | `SMTP_HOST`    | worker       | SMTP server — Mailpit on `localhost` in dev             |
 | `SMTP_PORT`    | worker       | SMTP port — `1026` for the dev Mailpit                  |
 | `SMTP_USER`    | worker       | SMTP user, empty in dev                                 |

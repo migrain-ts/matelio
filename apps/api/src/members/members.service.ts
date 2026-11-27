@@ -1,4 +1,4 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { prisma, type Role } from '@matelio/database';
 import { env } from '../env';
 import { TenantContext } from '../tenancy/tenant.context';
@@ -39,7 +39,10 @@ export class MembersService {
   }
 
   async invite(rawEmail: string, role: Role): Promise<{ email: string; role: Role; invited: true }> {
-    const { organizationId } = TenantContext.get();
+    const { organizationId, role: actorRole } = TenantContext.get();
+    if (role === 'OWNER' && actorRole !== 'OWNER') {
+      throw new ForbiddenException('Only an owner can grant the owner role');
+    }
     const email = rawEmail.trim().toLowerCase();
 
     const existingUser = await prisma.user.findUnique({ where: { email } });
@@ -72,13 +75,19 @@ export class MembersService {
   }
 
   async changeRole(memberId: string, role: Role): Promise<void> {
-    const { organizationId } = TenantContext.get();
+    const { organizationId, role: actorRole } = TenantContext.get();
+    if (role === 'OWNER' && actorRole !== 'OWNER') {
+      throw new ForbiddenException('Only an owner can grant the owner role');
+    }
     await prisma.$transaction(async (tx) => {
       const member = await tx.organizationMember.findFirst({
         where: { id: memberId, organizationId },
       });
       if (!member) {
         throw new NotFoundException('Member not found');
+      }
+      if (member.role === 'OWNER' && actorRole !== 'OWNER') {
+        throw new ForbiddenException('Only an owner can change an owner membership');
       }
       if (member.role === 'OWNER' && role !== 'OWNER') {
         const owners = await tx.organizationMember.count({
@@ -104,13 +113,16 @@ export class MembersService {
   }
 
   async remove(memberId: string): Promise<void> {
-    const { organizationId } = TenantContext.get();
+    const { organizationId, role: actorRole } = TenantContext.get();
     await prisma.$transaction(async (tx) => {
       const member = await tx.organizationMember.findFirst({
         where: { id: memberId, organizationId },
       });
       if (!member) {
         throw new NotFoundException('Member not found');
+      }
+      if (member.role === 'OWNER' && actorRole !== 'OWNER') {
+        throw new ForbiddenException('Only an owner can remove an owner membership');
       }
       if (member.role === 'OWNER') {
         const owners = await tx.organizationMember.count({

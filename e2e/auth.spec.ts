@@ -24,10 +24,12 @@ test.describe('magic link journey', () => {
       await expect(page.getByText('Vérifie ta boîte mail')).toBeVisible();
     });
 
-    await test.step('open the emailed link and land on members', async () => {
+    await test.step('open the emailed link, confirm, and land on members', async () => {
       const { text } = await waitForEmail(owner.email);
       const url = extractVerifyUrl(text);
       await page.goto(url);
+      await expect(page).toHaveURL(/\/auth\/confirm/);
+      await page.getByRole('button', { name: 'Se connecter' }).click();
       await expect(page).toHaveURL(/\/members/);
       await expect(page.getByText(owner.email).first()).toBeVisible();
     });
@@ -47,6 +49,7 @@ test.describe('magic link journey', () => {
       const context = await browser.newContext();
       const page2 = await context.newPage();
       await page2.goto(url);
+      await page2.getByRole('button', { name: 'Se connecter' }).click();
       await expect(page2).toHaveURL(/\/members/);
       await expect(page2.getByText(`collegue-${RUN}@e2e.test`).first()).toBeVisible();
       await expect(page2.getByText(owner.email).first()).toBeVisible();
@@ -54,8 +57,9 @@ test.describe('magic link journey', () => {
     });
 
     await test.step('replaying the first link is rejected', async () => {
-      const response = await page.goto(firstLink);
-      expect(response?.status()).toBe(401);
+      await page.goto(firstLink);
+      await page.getByRole('button', { name: 'Se connecter' }).click();
+      await expect(page.getByText('invalide ou a expiré')).toBeVisible();
     });
   });
 });

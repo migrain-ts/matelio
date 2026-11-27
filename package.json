@@ -12,6 +12,7 @@
     "typecheck": "turbo run typecheck",
     "test": "turbo run test --filter=!@matelio/e2e",
     "test:e2e": "turbo run test --filter=@matelio/e2e",
+    "db:setup": "pnpm --filter @matelio/database exec prisma migrate deploy && pnpm --filter @matelio/database seed",
     "format": "prettier --write ."
   },
   "devDependencies": {

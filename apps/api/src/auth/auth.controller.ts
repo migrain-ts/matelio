@@ -20,6 +20,7 @@ import { SessionGuard, SESSION_COOKIE, type AuthedRequest } from './session.guar
 import { CurrentUser } from './current-user.decorator';
 
 const magicLinkSchema = z.object({ email: z.string().email() });
+const verifySchema = z.object({ token: z.string().min(1) });
 
 @Controller('auth')
 export class AuthController {
@@ -37,11 +38,21 @@ export class AuthController {
   }
 
   @Get('verify')
-  async verify(@Query('token') token: string | undefined, @Res() res: Response) {
+  verifyLanding(@Query('token') token: string | undefined, @Res() res: Response) {
     if (!token) {
       throw new UnauthorizedException('Invalid or expired token');
     }
-    const { sessionToken } = await this.authService.verify(token);
+    res.redirect(`${env.WEB_ORIGIN}/auth/confirm?token=${encodeURIComponent(token)}`);
+  }
+
+  @Post('verify')
+  @HttpCode(200)
+  @Throttle({ default: { limit: 10, ttl: 60000 } })
+  async verify(
+    @Body(new ZodPipe(verifySchema)) body: z.infer<typeof verifySchema>,
+    @Res({ passthrough: true }) res: Response,
+  ) {
+    const { sessionToken } = await this.authService.verify(body.token);
     res.cookie(SESSION_COOKIE, sessionToken, {
       httpOnly: true,
       sameSite: 'lax',
@@ -49,7 +60,7 @@ export class AuthController {
       maxAge: 30 * 24 * 60 * 60 * 1000,
       path: '/',
     });
-    res.redirect(env.WEB_ORIGIN);
+    return { ok: true };
   }
 
   @Post('logout')

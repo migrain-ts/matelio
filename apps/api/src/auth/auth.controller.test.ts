@@ -53,18 +53,31 @@ describe('AuthController', () => {
     expect(response.status).toBe(400);
   });
 
-  it('sets an httpOnly session cookie and redirects on successful verify', async () => {
-    authService.verify.mockResolvedValue({ sessionToken: 'clear-token' });
+  it('GET verify redirects to the confirmation page without consuming the token', async () => {
     const response = await request(app.getHttpServer()).get('/auth/verify?token=abc');
     expect(response.status).toBe(302);
+    expect(response.headers.location).toBe('http://localhost:3000/auth/confirm?token=abc');
+    expect(response.headers['set-cookie']).toBeUndefined();
+    expect(authService.verify).not.toHaveBeenCalled();
+  });
+
+  it('POST verify sets an httpOnly session cookie on success', async () => {
+    authService.verify.mockResolvedValue({ sessionToken: 'clear-token' });
+    const response = await request(app.getHttpServer())
+      .post('/auth/verify')
+      .send({ token: 'abc' });
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ ok: true });
     const cookie = response.headers['set-cookie']?.[0] ?? '';
     expect(cookie).toContain('matelio_session=clear-token');
     expect(cookie.toLowerCase()).toContain('httponly');
   });
 
-  it('answers 401 on verify with a bad token', async () => {
+  it('POST verify answers 401 with a bad token', async () => {
     authService.verify.mockRejectedValue(new UnauthorizedException('Invalid or expired token'));
-    const response = await request(app.getHttpServer()).get('/auth/verify?token=bad');
+    const response = await request(app.getHttpServer())
+      .post('/auth/verify')
+      .send({ token: 'bad' });
     expect(response.status).toBe(401);
   });
 

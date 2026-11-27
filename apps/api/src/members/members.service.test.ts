@@ -1,5 +1,5 @@
 import { afterEach, afterAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, ForbiddenException } from '@nestjs/common';
 import { prisma } from '@matelio/database';
 import { TenantContext } from '../tenancy/tenant.context';
 import { MembersService } from './members.service';
@@ -23,6 +23,9 @@ describe('MembersService', () => {
 
   const asOwner = <T>(fn: () => Promise<T>): Promise<T> =>
     TenantContext.run({ organizationId: orgId, role: 'OWNER', userId: ownerId }, fn);
+
+  const asAdmin = <T>(fn: () => Promise<T>): Promise<T> =>
+    TenantContext.run({ organizationId: orgId, role: 'ADMINISTRATOR', userId: 'admin-id' }, fn);
 
   beforeEach(async () => {
     if (!hasDatabase) return;
@@ -77,6 +80,40 @@ describe('MembersService', () => {
     await expect(asOwner(() => service.remove(membership.id))).rejects.toThrowError(
       ConflictException,
     );
+  });
+
+  it.skipIf(!hasDatabase)('forbids an ADMINISTRATOR from granting the OWNER role', async () => {
+    await expect(asAdmin(() => service.invite('wannabe@members.test', 'OWNER'))).rejects.toThrowError(
+      ForbiddenException,
+    );
+  });
+
+  it.skipIf(!hasDatabase)('forbids an ADMINISTRATOR from promoting anyone to OWNER', async () => {
+    const member = await prisma.user.create({ data: { email: 'plain@members.test' } });
+    const membership = await prisma.organizationMember.create({
+      data: { userId: member.id, organizationId: orgId, role: 'EMPLOYEE' },
+    });
+    await expect(
+      asAdmin(() => service.changeRole(membership.id, 'OWNER')),
+    ).rejects.toThrowError(ForbiddenException);
+  });
+
+  it.skipIf(!hasDatabase)('forbids an ADMINISTRATOR from touching an OWNER membership', async () => {
+    const secondOwner = await prisma.user.create({ data: { email: 'owner2@members.test' } });
+    const membership = await prisma.organizationMember.create({
+      data: { userId: secondOwner.id, organizationId: orgId, role: 'OWNER' },
+    });
+    await expect(
+      asAdmin(() => service.changeRole(membership.id, 'VIEWER')),
+    ).rejects.toThrowError(ForbiddenException);
+    await expect(asAdmin(() => service.remove(membership.id))).rejects.toThrowError(
+      ForbiddenException,
+    );
+  });
+
+  it.skipIf(!hasDatabase)('lets an OWNER grant the OWNER role', async () => {
+    const result = await asOwner(() => service.invite('co-owner@members.test', 'OWNER'));
+    expect(result.role).toBe('OWNER');
   });
 
   it.skipIf(!hasDatabase)('removes a regular member and lists current members', async () => {

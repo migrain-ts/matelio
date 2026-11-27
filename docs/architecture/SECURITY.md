@@ -12,6 +12,10 @@ de référence sont au PRD §8.
 - Consommation atomique : `updateMany(... consumedAt: null ...)` dans une
   transaction — un token rejoué ou expiré reçoit **401**, prouvé par tests
   unitaires et e2e.
+- Le lien email mène à une **page de confirmation** (GET sans consommation) ;
+  seul le clic sur « Se connecter » (POST) consomme le token. Les scanners
+  d'emails d'entreprise qui pré-chargent les URL ne brûlent donc pas les
+  liens.
 - `POST /auth/magic-link` répond **202 avec un corps identique** que l'email
   existe ou non (pas d'énumération d'utilisateurs), et est limité à
   **5 requêtes/minute/IP** (`@nestjs/throttler`).

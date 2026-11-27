@@ -50,11 +50,14 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
-      - name: Lint
-        run: pnpm lint
-
       - name: Generate Prisma client
         run: pnpm --filter @matelio/database generate
+
+      - name: Apply database migrations
+        run: pnpm --filter @matelio/database exec prisma migrate deploy
+
+      - name: Lint
+        run: pnpm lint
 
       - name: Typecheck
         run: pnpm typecheck
@@ -112,6 +115,9 @@ jobs:
 
       - name: Generate Prisma client
         run: pnpm --filter @matelio/database generate
+
+      - name: Apply database migrations
+        run: pnpm --filter @matelio/database exec prisma migrate deploy
 
       - name: Build apps
         run: pnpm build
