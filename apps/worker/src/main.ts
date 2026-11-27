@@ -3,22 +3,28 @@ import { Worker } from 'bullmq';
 import { Redis } from 'ioredis';
 import { env } from './env';
 import { processPing } from './ping.processor';
+import { processEmail } from './email.processor';
 
 const connection = new Redis(env.REDIS_URL, { maxRetriesPerRequest: null });
 
-const worker = new Worker('ping', processPing, { connection });
+const workers = [
+  new Worker('ping', processPing, { connection }),
+  new Worker('email', (job) => processEmail(job), { connection }),
+];
 
-worker.on('completed', (job) => {
-  console.log(`ping job ${job.id} completed -> pong`);
-});
-worker.on('failed', (job, error) => {
-  console.error(`ping job ${job?.id} failed: ${error.message}`);
-});
+for (const worker of workers) {
+  worker.on('completed', (job) => {
+    console.log(`${worker.name} job ${job.id} completed`);
+  });
+  worker.on('failed', (job, error) => {
+    console.error(`${worker.name} job ${job?.id} failed: ${error.message}`);
+  });
+}
 
-console.log('worker listening on queue "ping"');
+console.log('worker listening on queues "ping" and "email"');
 
 for (const signal of ['SIGINT', 'SIGTERM'] as const) {
   process.on(signal, () => {
-    void worker.close().then(() => process.exit(0));
+    void Promise.all(workers.map((worker) => worker.close())).then(() => process.exit(0));
   });
 }
