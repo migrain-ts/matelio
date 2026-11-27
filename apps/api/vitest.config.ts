@@ -6,6 +6,7 @@ export default defineConfig({
     environment: 'node',
     include: ['src/**/*.test.ts'],
     testTimeout: 15000,
+    fileParallelism: false,
     env: {
       REDIS_URL: 'redis://localhost:6379',
       WEB_ORIGIN: 'http://localhost:3000',

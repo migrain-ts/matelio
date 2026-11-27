@@ -5,6 +5,8 @@ import { LoggerModule } from 'nestjs-pino';
 import { HealthModule } from './health/health.module';
 import { EmailModule } from './email/email.module';
 import { AuthModule } from './auth/auth.module';
+import { TenancyModule } from './tenancy/tenancy.module';
+import { OrganizationsModule } from './organizations/organizations.module';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -22,6 +24,8 @@ const isProduction = process.env.NODE_ENV === 'production';
     HealthModule,
     EmailModule,
     AuthModule,
+    TenancyModule,
+    OrganizationsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
