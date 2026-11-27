@@ -20,20 +20,26 @@ packages/
 
 ## Flux
 
-- La **web** consomme l'api côté serveur (`API_URL`). Aucune logique métier
-  dans les composants.
+- La **web** consomme l'api côté serveur (`API_URL`) et côté client
+  (`NEXT_PUBLIC_API_URL`, cookies `credentials: 'include'`). Aucune logique
+  métier dans les composants.
 - L'**api** est la seule à parler à PostgreSQL. Les contrôleurs ne portent
   aucune logique métier : ils délèguent aux services.
-- Le **worker** consomme les queues BullMQ (Redis). Les jobs lourds
-  (emails, exports, rappels) vivent ici, jamais dans l'api.
-- Chaque app valide son environnement au démarrage via `parseEnv`
-  (`@matelio/shared`) et refuse de démarrer si une variable manque.
+- Le **worker** consomme les queues BullMQ (Redis) : emails transactionnels
+  (nodemailer/SMTP) et futurs jobs lourds (exports, rappels).
+- L'**api** et le **worker** valident leur environnement au démarrage via
+  `parseEnv` (`@matelio/shared`) et refusent de démarrer si une variable
+  manque ; la **web** a un défaut documenté pour `API_URL`.
 
 ## Décisions structurantes déjà prises
 
-- Multi-tenant strict : toute entité métier est rattachée à une organisation,
-  vérifié côté backend (PRD §7.1) — implémenté en V0.1b.
-- Journal d'audit append-only instrumenté dès les fondations (design doc,
-  décision 9).
+- **Auth passwordless** (V0.1b) : magic links à usage unique, sessions
+  opaques hashées, pas de signup public. Détails :
+  [SECURITY.md](SECURITY.md).
+- **Multi-tenant strict** (V0.1b) : org résolue par header + membership,
+  contexte AsyncLocalStorage, scoping systématique, isolation prouvée par
+  tests. Détails : [MULTI-TENANCY.md](MULTI-TENANCY.md).
+- **Journal d'audit append-only** (V0.1b, design doc décision 9) :
+  instrumenté dans chaque service métier, clés sensibles rejetées.
 - Stockage de fichiers : abstraction local + S3, ajoutée avec le module
   documents (design doc, décision 11) — pas de binaires dans PostgreSQL.

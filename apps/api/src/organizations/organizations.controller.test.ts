@@ -6,7 +6,6 @@ import cookieParser from 'cookie-parser';
 import { OrganizationsController } from './organizations.controller';
 import { OrganizationsService } from './organizations.service';
 import { SessionService } from '../auth/session.service';
-import { SessionGuard } from '../auth/session.guard';
 
 describe('OrganizationsController', () => {
   let app: INestApplication;

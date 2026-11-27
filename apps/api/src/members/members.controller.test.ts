@@ -4,15 +4,9 @@ import { Test } from '@nestjs/testing';
 import request from 'supertest';
 import cookieParser from 'cookie-parser';
 import { prisma } from '@matelio/database';
-import { MembersController } from './members.controller';
-import { MembersService } from './members.service';
 import { MembersModule } from './members.module';
 import { SessionService } from '../auth/session.service';
-import { TokensService } from '../auth/tokens.service';
 import { EmailService } from '../email/email.service';
-import { SessionGuard } from '../auth/session.guard';
-import { TenantGuard } from '../tenancy/tenant.guard';
-import { TenantInterceptor } from '../tenancy/tenant.interceptor';
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const RUN = `mc-${Date.now()}`;

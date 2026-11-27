@@ -41,6 +41,18 @@ pnpm --filter @matelio/e2e exec playwright install --with-deps chromium
 pnpm test:e2e
 ```
 
+## Authentication
+
+Passwordless: sign in with a single-use magic link sent by email (15-minute
+expiry, sha256-hashed tokens, opaque 30-day session cookie). There is **no
+public signup** — seed the first owner, then invite everyone else:
+
+```bash
+pnpm --filter @matelio/database seed   # uses SEED_OWNER_EMAIL / SEED_ORG_NAME
+```
+
+Emails go through Mailpit in dev (UI on http://localhost:8026).
+
 ## Environment variables
 
 | Variable       | Used by      | Description                                             |
@@ -50,11 +62,14 @@ pnpm test:e2e
 | `API_PORT`     | api          | HTTP port of the api (default 3001)                     |
 | `WEB_ORIGIN`   | api          | Origin allowed by CORS (the web app)                    |
 | `API_URL`      | web          | Base URL of the api, fetched server-side                |
-| `SMTP_HOST`    | api (V0.1b)  | SMTP server — Mailpit on `localhost` in dev             |
-| `SMTP_PORT`    | api (V0.1b)  | SMTP port — `1026` for the dev Mailpit                  |
-| `SMTP_USER`    | api (V0.1b)  | SMTP user, empty in dev                                 |
-| `SMTP_PASSWORD`| api (V0.1b)  | SMTP password, empty in dev                             |
-| `MAIL_FROM`    | api (V0.1b)  | Sender address of transactional emails                  |
+| `SMTP_HOST`    | worker       | SMTP server — Mailpit on `localhost` in dev             |
+| `SMTP_PORT`    | worker       | SMTP port — `1026` for the dev Mailpit                  |
+| `SMTP_USER`    | worker       | SMTP user, empty in dev                                 |
+| `SMTP_PASSWORD`| worker       | SMTP password, empty in dev                             |
+| `MAIL_FROM`    | worker       | Sender address of transactional emails                  |
+| `API_PUBLIC_URL`| api         | Public api URL used in magic-link emails                |
+| `SEED_OWNER_EMAIL` | seed     | Email of the seeded owner                               |
+| `SEED_ORG_NAME`| seed         | Name of the seeded organization                         |
 
 Copy `.env.example` to `.env` — the defaults work out of the box with the dev
 compose stack.
