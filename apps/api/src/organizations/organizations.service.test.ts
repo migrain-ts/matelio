@@ -1,13 +1,15 @@
 import { afterEach, afterAll, describe, expect, it } from 'vitest';
 import { prisma } from '@matelio/database';
 import { OrganizationsService } from './organizations.service';
+import { AuditService } from '../audit/audit.service';
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 
 describe('OrganizationsService', () => {
-  const service = new OrganizationsService();
+  const service = new OrganizationsService(new AuditService());
 
   afterEach(async () => {
+    await prisma.auditLog.deleteMany({});
     await prisma.organizationMember.deleteMany({});
     await prisma.organization.deleteMany({});
     await prisma.user.deleteMany({});

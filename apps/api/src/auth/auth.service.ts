@@ -2,6 +2,7 @@ import { Injectable, UnauthorizedException } from '@nestjs/common';
 import { prisma, type Role } from '@matelio/database';
 import { env } from '../env';
 import { EmailService } from '../email/email.service';
+import { AuditService } from '../audit/audit.service';
 import { TokensService } from './tokens.service';
 import { SessionService } from './session.service';
 
@@ -18,6 +19,7 @@ export class AuthService {
     private readonly tokens: TokensService,
     private readonly sessions: SessionService,
     private readonly email: EmailService,
+    private readonly audit: AuditService,
   ) {}
 
   async requestMagicLink(rawEmail: string): Promise<void> {
@@ -26,6 +28,12 @@ export class AuthService {
     if (user) {
       const { token } = await this.tokens.createMagicLink(email);
       await this.email.enqueueMagicLink(email, this.verifyUrl(token));
+      await this.audit.log({
+        actorUserId: user.id,
+        action: 'auth.magic_link_requested',
+        entityType: 'User',
+        entityId: user.id,
+      });
       return;
     }
     const invitation = await prisma.authToken.findFirst({
@@ -45,6 +53,7 @@ export class AuthService {
   async verify(token: string): Promise<{ sessionToken: string }> {
     const consumed = await this.tokens.consume(token);
     let user = await prisma.user.findUnique({ where: { email: consumed.email } });
+    let acceptedInvitation = false;
 
     if (!user) {
       if (consumed.purpose !== 'INVITATION' || !consumed.organizationId || !consumed.role) {
@@ -59,6 +68,7 @@ export class AuthService {
         });
         return created;
       });
+      acceptedInvitation = true;
     } else if (consumed.purpose === 'INVITATION' && consumed.organizationId && consumed.role) {
       const organizationId = consumed.organizationId;
       await prisma.organizationMember.upsert({
@@ -66,7 +76,24 @@ export class AuthService {
         create: { userId: user.id, organizationId, role: consumed.role },
         update: {},
       });
+      acceptedInvitation = true;
     }
+
+    if (acceptedInvitation && consumed.organizationId) {
+      await this.audit.log({
+        organizationId: consumed.organizationId,
+        actorUserId: user.id,
+        action: 'auth.invitation_accepted',
+        entityType: 'User',
+        entityId: user.id,
+      });
+    }
+    await this.audit.log({
+      actorUserId: user.id,
+      action: 'auth.logged_in',
+      entityType: 'User',
+      entityId: user.id,
+    });
 
     return this.sessions.create(user.id);
   }

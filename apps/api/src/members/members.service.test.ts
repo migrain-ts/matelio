@@ -3,6 +3,7 @@ import { ConflictException } from '@nestjs/common';
 import { prisma } from '@matelio/database';
 import { TenantContext } from '../tenancy/tenant.context';
 import { MembersService } from './members.service';
+import { AuditService } from '../audit/audit.service';
 import type { TokensService } from '../auth/tokens.service';
 import type { EmailService } from '../email/email.service';
 
@@ -11,7 +12,11 @@ const hasDatabase = Boolean(process.env.DATABASE_URL);
 describe('MembersService', () => {
   const tokens = { createInvitation: vi.fn().mockResolvedValue({ token: 'tok' }) };
   const email = { enqueueInvitation: vi.fn().mockResolvedValue(undefined) };
-  const service = new MembersService(tokens as unknown as TokensService, email as unknown as EmailService);
+  const service = new MembersService(
+    tokens as unknown as TokensService,
+    email as unknown as EmailService,
+    new AuditService(),
+  );
 
   let orgId = '';
   let ownerId = '';
@@ -33,6 +38,7 @@ describe('MembersService', () => {
 
   afterEach(async () => {
     if (!hasDatabase) return;
+    await prisma.auditLog.deleteMany({});
     await prisma.authToken.deleteMany({});
     await prisma.organizationMember.deleteMany({});
     await prisma.organization.deleteMany({});

@@ -1,5 +1,6 @@
 import { Injectable } from '@nestjs/common';
 import { prisma, type Role } from '@matelio/database';
+import { AuditService } from '../audit/audit.service';
 
 export interface OrganizationSummary {
   id: string;
@@ -19,6 +20,8 @@ function slugify(name: string): string {
 
 @Injectable()
 export class OrganizationsService {
+  constructor(private readonly audit: AuditService) {}
+
   async createForUser(userId: string, name: string): Promise<OrganizationSummary> {
     const base = slugify(name) || 'org';
     return prisma.$transaction(async (tx) => {
@@ -32,6 +35,17 @@ export class OrganizationsService {
       await tx.organizationMember.create({
         data: { userId, organizationId: organization.id, role: 'OWNER' },
       });
+      await this.audit.log(
+        {
+          organizationId: organization.id,
+          actorUserId: userId,
+          action: 'organization.created',
+          entityType: 'Organization',
+          entityId: organization.id,
+          metadata: { name, slug },
+        },
+        tx,
+      );
       return { id: organization.id, name: organization.name, slug: organization.slug, role: 'OWNER' };
     });
   }

@@ -15,6 +15,7 @@ import { TenantGuard } from '../tenancy/tenant.guard';
 import { TenantInterceptor } from '../tenancy/tenant.interceptor';
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
+const RUN = `mc-${Date.now()}`;
 
 describe('MembersController', () => {
   let app: INestApplication;
@@ -26,7 +27,7 @@ describe('MembersController', () => {
     if (!hasDatabase) return;
     const owner = await prisma.user.create({ data: { email: 'owner@mc.test' } });
     const employee = await prisma.user.create({ data: { email: 'employee@mc.test' } });
-    const org = await prisma.organization.create({ data: { name: 'MC', slug: 'mc-ctrl' } });
+    const org = await prisma.organization.create({ data: { name: 'MC', slug: RUN } });
     const ownerMembership = await prisma.organizationMember.create({
       data: { userId: owner.id, organizationId: org.id, role: 'OWNER' },
     });
@@ -68,7 +69,7 @@ describe('MembersController', () => {
   }
 
   it.skipIf(!hasDatabase)('lets an OWNER invite and lists members', async () => {
-    const orgs = await prisma.organization.findFirstOrThrow({ where: { slug: 'mc-ctrl' } });
+    const orgs = await prisma.organization.findFirstOrThrow({ where: { slug: RUN } });
     const invited = await request(app.getHttpServer())
       .post('/organizations/current/members/invitations')
       .set('Cookie', `matelio_session=${ownerSession}`)
@@ -86,7 +87,7 @@ describe('MembersController', () => {
   });
 
   it.skipIf(!hasDatabase)('forbids an EMPLOYEE to invite', async () => {
-    const orgs = await prisma.organization.findFirstOrThrow({ where: { slug: 'mc-ctrl' } });
+    const orgs = await prisma.organization.findFirstOrThrow({ where: { slug: RUN } });
     const response = await request(app.getHttpServer())
       .post('/organizations/current/members/invitations')
       .set('Cookie', `matelio_session=${employeeSession}`)
@@ -96,9 +97,9 @@ describe('MembersController', () => {
   });
 
   it.skipIf(!hasDatabase)('rejects demoting or removing the last owner', async () => {
-    const orgs = await prisma.organization.findFirstOrThrow({ where: { slug: 'mc-ctrl' } });
+    const orgs = await prisma.organization.findFirstOrThrow({ where: { slug: RUN } });
     const ownerMembership = await prisma.organizationMember.findFirstOrThrow({
-      where: { organization: { slug: 'mc-ctrl' }, role: 'OWNER' },
+      where: { organization: { slug: RUN }, role: 'OWNER' },
     });
     const patch = await request(app.getHttpServer())
       .patch(`/organizations/current/members/${ownerMembership.id}`)

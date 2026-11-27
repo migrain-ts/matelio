@@ -84,7 +84,7 @@ model Session {
 
 model AuditLog {
   id             String   @id @default(cuid())
-  organizationId String
+  organizationId String?
   actorUserId    String?
   action         String
   entityType     String

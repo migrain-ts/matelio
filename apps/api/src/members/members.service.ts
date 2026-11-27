@@ -4,6 +4,7 @@ import { env } from '../env';
 import { TenantContext } from '../tenancy/tenant.context';
 import { TokensService } from '../auth/tokens.service';
 import { EmailService } from '../email/email.service';
+import { AuditService } from '../audit/audit.service';
 
 export interface MemberSummary {
   id: string;
@@ -18,6 +19,7 @@ export class MembersService {
   constructor(
     private readonly tokens: TokensService,
     private readonly email: EmailService,
+    private readonly audit: AuditService,
   ) {}
 
   async listCurrent(): Promise<MemberSummary[]> {
@@ -59,6 +61,13 @@ export class MembersService {
       `${env.API_PUBLIC_URL}/auth/verify?token=${token}`,
       organization.name,
     );
+    await this.audit.log({
+      organizationId,
+      actorUserId: TenantContext.get().userId,
+      action: 'member.invited',
+      entityType: 'OrganizationMember',
+      metadata: { email, role },
+    });
     return { email, role, invited: true };
   }
 
@@ -80,6 +89,17 @@ export class MembersService {
         }
       }
       await tx.organizationMember.update({ where: { id: member.id }, data: { role } });
+      await this.audit.log(
+        {
+          organizationId,
+          actorUserId: TenantContext.get().userId,
+          action: 'member.role_changed',
+          entityType: 'OrganizationMember',
+          entityId: member.id,
+          metadata: { from: member.role, to: role },
+        },
+        tx,
+      );
     });
   }
 
@@ -101,6 +121,17 @@ export class MembersService {
         }
       }
       await tx.organizationMember.delete({ where: { id: member.id } });
+      await this.audit.log(
+        {
+          organizationId,
+          actorUserId: TenantContext.get().userId,
+          action: 'member.removed',
+          entityType: 'OrganizationMember',
+          entityId: member.id,
+          metadata: { role: member.role },
+        },
+        tx,
+      );
     });
   }
 }
