@@ -193,6 +193,10 @@ importers:
         version: 3.2.7(@types/node@22.20.7)(jiti@2.7.0)(lightningcss@1.33.0)(terser@5.51.4)(tsx@4.23.15)
 
   e2e:
+    dependencies:
+      '@matelio/database':
+        specifier: workspace:*
+        version: link:../packages/database
     devDependencies:
       '@playwright/test':
         specifier: ^1.49.0

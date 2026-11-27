@@ -1,5 +1,5 @@
 import { Injectable } from '@nestjs/common';
-import { prisma, type Prisma } from '@matelio/database';
+import { prisma, type AuditLog, type Prisma } from '@matelio/database';
 import { TenantContext } from '../tenancy/tenant.context';
 
 export type AuditAction =
@@ -28,19 +28,20 @@ export class AuditService {
     if (entry.metadata) {
       this.assertNoSensitiveKeys(entry.metadata);
     }
-    await tx.auditLog.create({
-      data: {
-        organizationId: entry.organizationId ?? null,
-        actorUserId: entry.actorUserId ?? null,
-        action: entry.action,
-        entityType: entry.entityType,
-        entityId: entry.entityId ?? null,
-        metadata: entry.metadata === undefined ? undefined : (entry.metadata as Prisma.InputJsonValue),
-      },
-    });
+    const data: Prisma.AuditLogCreateInput = {
+      organizationId: entry.organizationId ?? null,
+      actorUserId: entry.actorUserId ?? null,
+      action: entry.action,
+      entityType: entry.entityType,
+      entityId: entry.entityId ?? null,
+      ...(entry.metadata !== undefined
+        ? { metadata: entry.metadata as Prisma.InputJsonValue }
+        : {}),
+    };
+    await tx.auditLog.create({ data });
   }
 
-  async listCurrent(limit = 50) {
+  async listCurrent(limit = 50): Promise<AuditLog[]> {
     const { organizationId } = TenantContext.get();
     return prisma.auditLog.findMany({
       where: { organizationId },

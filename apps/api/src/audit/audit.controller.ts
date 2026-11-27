@@ -1,4 +1,5 @@
 import { Controller, Get, Query } from '@nestjs/common';
+import type { AuditLog } from '@matelio/database';
 import { UseTenant } from '../tenancy/use-tenant.decorator';
 import { RequiresRole } from '../tenancy/requires-role.decorator';
 import { AuditService } from './audit.service';
@@ -10,7 +11,7 @@ export class AuditController {
   @Get()
   @UseTenant()
   @RequiresRole('OWNER', 'ADMINISTRATOR')
-  list(@Query('limit') limit?: string) {
+  list(@Query('limit') limit?: string): Promise<AuditLog[]> {
     return this.audit.listCurrent(limit ? Number(limit) : 50);
   }
 }

@@ -90,6 +90,11 @@ jobs:
           --health-interval 5s
           --health-timeout 3s
           --health-retries 10
+      mailpit:
+        image: axllent/mailpit:v1
+        ports:
+          - 1025:1025
+          - 8025:8025
     steps:
       - uses: actions/checkout@v4
 
@@ -116,3 +121,6 @@ jobs:
 
       - name: Run e2e tests
         run: pnpm turbo run test --filter=@matelio/e2e
+        env:
+          SMTP_PORT: 1025
+          MAILPIT_URL: http://localhost:8025
