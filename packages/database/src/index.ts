@@ -1,3 +1,4 @@
 export { prisma } from './client';
 export { checkDatabase } from './health';
-export { PrismaClient } from '@prisma/client';
+export { PrismaClient, Role, TokenPurpose } from '@prisma/client';
+export type { User, Organization, OrganizationMember, AuthToken, Session, AuditLog } from '@prisma/client';
