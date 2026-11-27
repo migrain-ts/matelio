@@ -1,12 +1,7 @@
-import { getApiHealth } from '@/lib/api';
-import { ApiStatus } from '@/components/api-status';
+import { redirect } from 'next/navigation';
+import { getMe } from '@/lib/auth';
 
 export default async function Home() {
-  const health = await getApiHealth();
-  return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-4">
-      <h1 className="text-4xl font-semibold tracking-tight">Matelio</h1>
-      <ApiStatus health={health} />
-    </main>
-  );
+  const me = await getMe();
+  redirect(me ? '/members' : '/login');
 }
