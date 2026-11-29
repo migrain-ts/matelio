@@ -94,3 +94,150 @@ model AuditLog {
 
   @@index([organizationId, createdAt])
 }
+
+enum AssetKind {
+  PHYSICAL
+  NON_PHYSICAL
+}
+
+enum FieldType {
+  TEXT
+  NUMBER
+  DATE
+  BOOLEAN
+  SELECT
+}
+
+enum AssetStatus {
+  PENDING_RECEPTION
+  AVAILABLE
+  ASSIGNED
+  ON_LOAN
+  IN_MAINTENANCE
+  IN_REPAIR
+  OUT_OF_SERVICE
+  LOST
+  STOLEN
+  DECOMMISSIONED
+  ARCHIVED
+}
+
+model Category {
+  id             String    @id @default(cuid())
+  organizationId String
+  name           String
+  kind           AssetKind @default(PHYSICAL)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  archivedAt     DateTime?
+
+  fields CategoryField[]
+  assets Asset[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+model CategoryField {
+  id               String    @id @default(cuid())
+  categoryId       String
+  key              String
+  label            String
+  type             FieldType
+  required         Boolean   @default(false)
+  options          String[]  @default([])
+  trackedForAlerts Boolean   @default(false)
+  position         Int       @default(0)
+
+  category Category @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+
+  @@unique([categoryId, key])
+}
+
+model Establishment {
+  id             String    @id @default(cuid())
+  organizationId String
+  name           String
+  address        String?
+  description    String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  archivedAt     DateTime?
+
+  locations Location[]
+  assets    Asset[]
+
+  @@unique([organizationId, name])
+  @@index([organizationId])
+}
+
+model Location {
+  id              String   @id @default(cuid())
+  organizationId  String
+  establishmentId String?
+  parentId        String?
+  name            String
+  description     String?
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  archivedAt      DateTime?
+
+  establishment Establishment? @relation(fields: [establishmentId], references: [id])
+  parent        Location?      @relation("LocationHierarchy", fields: [parentId], references: [id])
+  children      Location[]     @relation("LocationHierarchy")
+  assets        Asset[]
+
+  @@index([organizationId])
+  @@index([parentId])
+}
+
+model Asset {
+  id                 String      @id @default(cuid())
+  organizationId     String
+  categoryId         String?
+  establishmentId    String?
+  locationId         String?
+  name               String
+  internalRef        String?
+  serialNumber       String?
+  description        String?
+  brand              String?
+  model              String?
+  manufacturer       String?
+  status             AssetStatus @default(PENDING_RECEPTION)
+  purchaseDate       DateTime?
+  purchasePriceCents Int?
+  currency           String      @default("EUR")
+  supplierName       String?
+  warrantyEndDate    DateTime?
+  notes              String?
+  customFields       Json        @default("{}")
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  archivedAt         DateTime?
+
+  category      Category?           @relation(fields: [categoryId], references: [id])
+  establishment Establishment?      @relation(fields: [establishmentId], references: [id])
+  location      Location?           @relation(fields: [locationId], references: [id])
+  statusHistory AssetStatusHistory[]
+
+  @@unique([organizationId, internalRef])
+  @@index([organizationId, status])
+  @@index([organizationId, serialNumber])
+  @@index([organizationId, name])
+}
+
+model AssetStatusHistory {
+  id             String       @id @default(cuid())
+  assetId        String
+  organizationId String
+  fromStatus     AssetStatus?
+  toStatus       AssetStatus
+  actorUserId    String?
+  reason         String?
+  createdAt      DateTime     @default(now())
+
+  asset Asset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+
+  @@index([assetId, createdAt])
+}
