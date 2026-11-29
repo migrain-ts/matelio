@@ -1,0 +1,5 @@
+name,internalRef,serialNumber
+Nouveau 1,INV-NEW-1,SN-NEW-1
+Doublon serial,INV-NEW-2,SN-DUP
+Doublon ref fichier,INV-NEW-1,SN-NEW-2
+Nouveau 2,INV-NEW-3,SN-NEW-3

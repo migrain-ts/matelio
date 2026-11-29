@@ -1,10 +1,23 @@
-import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
+import {
+  BadRequestException,
+  Body,
+  Controller,
+  Get,
+  Param,
+  Patch,
+  Post,
+  Query,
+  UploadedFile,
+  UseInterceptors,
+} from '@nestjs/common';
+import { FileInterceptor } from '@nestjs/platform-express';
 import { z } from 'zod';
 import { AssetStatus } from '@matelio/database';
 import { ZodPipe } from '../common/zod.pipe';
 import { UseTenant } from '../tenancy/use-tenant.decorator';
 import { RequiresRole } from '../tenancy/requires-role.decorator';
 import { AssetsService } from './assets.service';
+import { ImportService } from './import.service';
 
 const isoDate = z
   .string()
@@ -53,7 +66,30 @@ const WRITE_ROLES = ['OWNER', 'ADMINISTRATOR', 'ASSET_MANAGER'] as const;
 
 @Controller('organizations/current/assets')
 export class AssetsController {
-  constructor(private readonly assets: AssetsService) {}
+  constructor(
+    private readonly assets: AssetsService,
+    private readonly importer: ImportService,
+  ) {}
+
+  @Post('import/preview')
+  @UseTenant()
+  @RequiresRole(...WRITE_ROLES)
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: 2 * 1024 * 1024 } }))
+  preview(
+    @UploadedFile() file: Express.Multer.File | undefined,
+    @Body('mapping') mappingRaw: string | undefined,
+  ) {
+    if (!file) {
+      throw new BadRequestException('Missing CSV file (field "file")');
+    }
+    let mapping: Record<string, string>;
+    try {
+      mapping = JSON.parse(mappingRaw ?? '{}') as Record<string, string>;
+    } catch {
+      throw new BadRequestException('Invalid mapping JSON');
+    }
+    return this.importer.parseAndClassify(file.buffer, mapping);
+  }
 
   @Post()
   @UseTenant()

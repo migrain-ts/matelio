@@ -1,0 +1,220 @@
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { parse } from 'csv-parse/sync';
+import { prisma } from '@matelio/database';
+import { TenantContext } from '../tenancy/tenant.context';
+
+export const IMPORTABLE_FIELDS = [
+  'name',
+  'internalRef',
+  'serialNumber',
+  'description',
+  'brand',
+  'model',
+  'manufacturer',
+  'category',
+  'establishment',
+  'location',
+  'purchaseDate',
+  'purchasePrice',
+  'supplierName',
+  'warrantyEndDate',
+] as const;
+
+export interface ImportPreviewRow {
+  line: number;
+  status: 'new' | 'duplicate' | 'invalid';
+  reason?: string;
+  data: Record<string, unknown>;
+}
+
+export interface ImportPreview {
+  rows: ImportPreviewRow[];
+  summary: { total: number; new: number; duplicates: number; invalid: number };
+}
+
+@Injectable()
+export class ImportService {
+  async parseAndClassify(
+    buffer: Buffer,
+    mapping: Record<string, string>,
+  ): Promise<ImportPreview> {
+    const { organizationId } = TenantContext.get();
+
+    for (const target of Object.values(mapping)) {
+      if (!(IMPORTABLE_FIELDS as readonly string[]).includes(target)) {
+        throw new BadRequestException(`Unknown target field: ${target}`);
+      }
+    }
+
+    const records = this.parseCsv(buffer);
+
+    const headers = Object.keys(records[0] ?? {});
+    for (const column of Object.keys(mapping)) {
+      if (!headers.includes(column)) {
+        throw new BadRequestException(`Mapped column not found in CSV: ${column}`);
+      }
+    }
+
+    const [existingAssets, categories] = await Promise.all([
+      prisma.asset.findMany({
+        where: { organizationId },
+        select: { internalRef: true, serialNumber: true },
+      }),
+      prisma.category.findMany({
+        where: { organizationId, archivedAt: null },
+        select: { id: true, name: true },
+      }),
+    ]);
+    const categoryByName = new Map(categories.map((c) => [c.name.toLowerCase(), c.id]));
+    const dbRefs = new Set(
+      existingAssets.map((a) => a.internalRef).filter((v): v is string => v !== null),
+    );
+    const dbSerials = new Set(
+      existingAssets.map((a) => a.serialNumber).filter((v): v is string => v !== null),
+    );
+    const fileRefs = new Set<string>();
+    const fileSerials = new Set<string>();
+
+    const rows: ImportPreviewRow[] = records.map((record, index) => {
+      const line = index + 2;
+      const data: Record<string, unknown> = {};
+      for (const [column, target] of Object.entries(mapping)) {
+        const raw = (record[column] ?? '').trim();
+        if (raw === '') {
+          continue;
+        }
+        if (target === 'purchasePrice') {
+          const cents = parsePriceToCents(raw);
+          if (cents === null) {
+            return { line, status: 'invalid', reason: `Prix illisible: ${raw}`, data };
+          }
+          data['purchasePriceCents'] = cents;
+        } else if (target === 'purchaseDate' || target === 'warrantyEndDate') {
+          const iso = parseDateToIso(raw);
+          if (iso === null) {
+            return { line, status: 'invalid', reason: `Date illisible: ${raw}`, data };
+          }
+          data[target] = iso;
+        } else if (target === 'category') {
+          const categoryId = categoryByName.get(raw.toLowerCase());
+          if (!categoryId) {
+            return { line, status: 'invalid', reason: `Catégorie inconnue: ${raw}`, data };
+          }
+          data['categoryId'] = categoryId;
+        } else {
+          data[target] = raw;
+        }
+      }
+
+      if (!data['name']) {
+        return { line, status: 'invalid', reason: 'Champ name manquant', data };
+      }
+
+      const internalRef = data['internalRef'] as string | undefined;
+      const serialNumber = data['serialNumber'] as string | undefined;
+      if (internalRef && dbRefs.has(internalRef)) {
+        return { line, status: 'duplicate', reason: `Référence déjà présente: ${internalRef}`, data };
+      }
+      if (serialNumber && dbSerials.has(serialNumber)) {
+        return {
+          line,
+          status: 'duplicate',
+          reason: `Numéro de série déjà présent: ${serialNumber}`,
+          data,
+        };
+      }
+      if (internalRef && fileRefs.has(internalRef)) {
+        return {
+          line,
+          status: 'duplicate',
+          reason: `Référence déjà vue plus tôt dans le fichier: ${internalRef}`,
+          data,
+        };
+      }
+      if (serialNumber && fileSerials.has(serialNumber)) {
+        return {
+          line,
+          status: 'duplicate',
+          reason: `Numéro de série déjà vu plus tôt dans le fichier: ${serialNumber}`,
+          data,
+        };
+      }
+      if (internalRef) {
+        fileRefs.add(internalRef);
+      }
+      if (serialNumber) {
+        fileSerials.add(serialNumber);
+      }
+      return { line, status: 'new', data };
+    });
+
+    return {
+      rows,
+      summary: {
+        total: rows.length,
+        new: rows.filter((row) => row.status === 'new').length,
+        duplicates: rows.filter((row) => row.status === 'duplicate').length,
+        invalid: rows.filter((row) => row.status === 'invalid').length,
+      },
+    };
+  }
+
+  private parseCsv(buffer: Buffer): Record<string, string>[] {
+    const firstLine = buffer.toString('utf-8').split('\n', 1)[0] ?? '';
+    const delimiter = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
+    try {
+      return parse(buffer, {
+        columns: true,
+        delimiter,
+        trim: true,
+        skip_empty_lines: true,
+        bom: true,
+      }) as Record<string, string>[];
+    } catch (error) {
+      throw new BadRequestException(
+        `CSV illisible: ${error instanceof Error ? error.message : 'format invalide'}`,
+      );
+    }
+  }
+}
+
+export function parsePriceToCents(raw: string): number | null {
+  const cleaned = raw.replace(/[\s ]/g, '');
+  if (cleaned === '' || /[^0-9.,-]/.test(cleaned)) {
+    return null;
+  }
+  const lastComma = cleaned.lastIndexOf(',');
+  const lastDot = cleaned.lastIndexOf('.');
+  let normalized: string;
+  if (lastComma > -1 && lastDot > -1) {
+    const decimalSep = lastComma > lastDot ? ',' : '.';
+    const thousandsSep = decimalSep === ',' ? '.' : ',';
+    normalized = cleaned.split(thousandsSep).join('');
+    if (decimalSep === ',') {
+      normalized = normalized.replace(',', '.');
+    }
+  } else if (lastComma > -1) {
+    normalized = cleaned.replace(',', '.');
+  } else {
+    normalized = cleaned;
+  }
+  const value = Number(normalized);
+  if (Number.isNaN(value) || value < 0) {
+    return null;
+  }
+  return Math.round(value * 100);
+}
+
+export function parseDateToIso(raw: string): string | null {
+  const french = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+  if (french) {
+    const [, day, month, year] = french;
+    const iso = `${year}-${month}-${day}`;
+    return Number.isNaN(Date.parse(iso)) ? null : iso;
+  }
+  const parsed = Date.parse(raw);
+  if (Number.isNaN(parsed)) {
+    return null;
+  }
+  return new Date(parsed).toISOString().slice(0, 10);
+}
