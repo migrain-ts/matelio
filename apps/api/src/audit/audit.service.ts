@@ -9,7 +9,21 @@ export type AuditAction =
   | 'member.removed'
   | 'auth.magic_link_requested'
   | 'auth.logged_in'
-  | 'auth.invitation_accepted';
+  | 'auth.invitation_accepted'
+  | 'category.created'
+  | 'category.updated'
+  | 'category.archived'
+  | 'establishment.created'
+  | 'establishment.updated'
+  | 'establishment.archived'
+  | 'location.created'
+  | 'location.updated'
+  | 'location.archived'
+  | 'asset.created'
+  | 'asset.updated'
+  | 'asset.status_changed'
+  | 'asset.imported'
+  | 'assets.exported';
 
 export interface AuditEntry {
   organizationId?: string | null;

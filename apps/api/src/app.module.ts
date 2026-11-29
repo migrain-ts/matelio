@@ -9,6 +9,7 @@ import { TenancyModule } from './tenancy/tenancy.module';
 import { OrganizationsModule } from './organizations/organizations.module';
 import { MembersModule } from './members/members.module';
 import { AuditModule } from './audit/audit.module';
+import { CategoriesModule } from './categories/categories.module';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -30,6 +31,7 @@ const isProduction = process.env.NODE_ENV === 'production';
     OrganizationsModule,
     MembersModule,
     AuditModule,
+    CategoriesModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })
