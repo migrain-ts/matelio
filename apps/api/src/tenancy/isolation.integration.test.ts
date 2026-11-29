@@ -58,6 +58,9 @@ describe('multi-tenant isolation (PRD parcours 8)', () => {
     if (!hasDatabase) return;
     await app.close();
     await prisma.auditLog.deleteMany({});
+    await prisma.assetStatusHistory.deleteMany({});
+    await prisma.asset.deleteMany({});
+    await prisma.category.deleteMany({});
     await prisma.session.deleteMany({});
     await prisma.organizationMember.deleteMany({});
     await prisma.organization.deleteMany({});
@@ -122,5 +125,54 @@ describe('multi-tenant isolation (PRD parcours 8)', () => {
       .get('/organizations/current/members')
       .set('X-Matelio-Organization', orgAId)
       .expect(401);
+  });
+
+  it.skipIf(!hasDatabase)('isolates assets and categories across tenants', async () => {
+    const category = await request(server)
+      .post('/organizations/current/categories')
+      .set('Cookie', `matelio_session=${sessionA}`)
+      .set('X-Matelio-Organization', orgAId)
+      .send({ name: `Portables ${RUN}`, kind: 'PHYSICAL', fields: [] });
+    expect(category.status).toBe(201);
+
+    const asset = await request(server)
+      .post('/organizations/current/assets')
+      .set('Cookie', `matelio_session=${sessionA}`)
+      .set('X-Matelio-Organization', orgAId)
+      .send({ name: 'MacBook Iso', categoryId: category.body.id, serialNumber: `ISO-${RUN}` });
+    expect(asset.status).toBe(201);
+
+    const crossRead = await request(server)
+      .get(`/organizations/current/assets/${asset.body.id}`)
+      .set('Cookie', `matelio_session=${sessionB}`)
+      .set('X-Matelio-Organization', orgBId);
+    expect(crossRead.status).toBe(404);
+
+    const crossList = await request(server)
+      .get('/organizations/current/assets')
+      .set('Cookie', `matelio_session=${sessionB}`)
+      .set('X-Matelio-Organization', orgBId);
+    expect(crossList.status).toBe(200);
+    expect(crossList.body.total).toBe(0);
+
+    const crossPatch = await request(server)
+      .patch(`/organizations/current/assets/${asset.body.id}`)
+      .set('Cookie', `matelio_session=${sessionB}`)
+      .set('X-Matelio-Organization', orgBId)
+      .send({ name: 'Pirate' });
+    expect(crossPatch.status).toBe(404);
+
+    const crossCategories = await request(server)
+      .get('/organizations/current/categories')
+      .set('Cookie', `matelio_session=${sessionB}`)
+      .set('X-Matelio-Organization', orgBId);
+    expect(crossCategories.status).toBe(200);
+    expect(crossCategories.body).toHaveLength(0);
+
+    const ownList = await request(server)
+      .get(`/organizations/current/assets?q=ISO-${RUN}`)
+      .set('Cookie', `matelio_session=${sessionA}`)
+      .set('X-Matelio-Organization', orgAId);
+    expect(ownList.body.total).toBe(1);
   });
 });
