@@ -15,7 +15,7 @@ const fixture = (name: string) => readFileSync(join(__dirname, '..', '..', 'test
 describe('ImportService.parseAndClassify', () => {
   const audit = new AuditService();
   const categories = new CategoriesService(audit);
-  const service = new ImportService();
+  const service = new ImportService(new AuditService());
   let orgId = '';
 
   const asOrg = <T>(fn: () => Promise<T>): Promise<T> =>
@@ -31,6 +31,7 @@ describe('ImportService.parseAndClassify', () => {
 
   afterEach(async () => {
     if (!hasDatabase) return;
+    await prisma.auditLog.deleteMany({});
     await prisma.assetStatusHistory.deleteMany({});
     await prisma.asset.deleteMany({});
     await prisma.category.deleteMany({});
@@ -117,5 +118,35 @@ describe('ImportService.parseAndClassify', () => {
     expect(preview.rows[0]?.data['categoryId']).toBeTruthy();
     expect(preview.rows[1]?.status).toBe('invalid');
     expect(preview.rows[1]?.reason).toContain('Categorie Inconnue');
+  });
+
+  it.skipIf(!hasDatabase)('commit creates exactly the new rows, re-import creates nothing', async () => {
+    await prisma.asset.create({
+      data: { organizationId: orgId, name: 'Existant', serialNumber: 'SN-DUP' },
+    });
+    const mapping = { name: 'name', internalRef: 'internalRef', serialNumber: 'serialNumber' };
+
+    const first = await asOrg(() =>
+      service.commit(fixture('assets-duplicates.csv'), mapping),
+    );
+    expect(first).toEqual({ created: 2, skippedDuplicates: 2, invalid: 0 });
+
+    const created = await prisma.asset.findMany({
+      where: { organizationId: orgId, status: 'AVAILABLE' },
+      include: { statusHistory: true },
+    });
+    expect(created).toHaveLength(2);
+    expect(created[0]?.statusHistory).toHaveLength(1);
+
+    const auditRow = await prisma.auditLog.findFirstOrThrow({
+      where: { action: 'asset.imported' },
+    });
+    expect((auditRow.metadata as { count: number }).count).toBe(2);
+
+    const second = await asOrg(() =>
+      service.commit(fixture('assets-duplicates.csv'), mapping),
+    );
+    expect(second.created).toBe(0);
+    expect(second.skippedDuplicates).toBe(4);
   });
 });

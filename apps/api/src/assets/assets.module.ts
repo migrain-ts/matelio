@@ -6,11 +6,12 @@ import { CategoriesModule } from '../categories/categories.module';
 import { AssetsController } from './assets.controller';
 import { AssetsService } from './assets.service';
 import { ImportService } from './import.service';
+import { ExportService } from './export.service';
 
 @Module({
   imports: [AuthModule, TenancyModule, AuditCoreModule, CategoriesModule],
   controllers: [AssetsController],
-  providers: [AssetsService, ImportService],
+  providers: [AssetsService, ImportService, ExportService],
   exports: [AssetsService],
 })
 export class AssetsModule {}

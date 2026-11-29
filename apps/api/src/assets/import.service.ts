@@ -2,6 +2,7 @@ import { BadRequestException, Injectable } from '@nestjs/common';
 import { parse } from 'csv-parse/sync';
 import { prisma } from '@matelio/database';
 import { TenantContext } from '../tenancy/tenant.context';
+import { AuditService } from '../audit/audit.service';
 
 export const IMPORTABLE_FIELDS = [
   'name',
@@ -32,8 +33,79 @@ export interface ImportPreview {
   summary: { total: number; new: number; duplicates: number; invalid: number };
 }
 
+export interface ImportCommitReport {
+  created: number;
+  skippedDuplicates: number;
+  invalid: number;
+}
+
 @Injectable()
 export class ImportService {
+  constructor(private readonly audit: AuditService) {}
+
+  async commit(buffer: Buffer, mapping: Record<string, string>): Promise<ImportCommitReport> {
+    const { organizationId, userId } = TenantContext.get();
+    const preview = await this.parseAndClassify(buffer, mapping);
+    const newRows = preview.rows.filter((row) => row.status === 'new');
+
+    const CHUNK = 200;
+    for (let start = 0; start < newRows.length; start += CHUNK) {
+      const chunk = newRows.slice(start, start + CHUNK);
+      await prisma.$transaction(async (tx) => {
+        for (const row of chunk) {
+          const asset = await tx.asset.create({
+            data: {
+              organizationId,
+              name: row.data['name'] as string,
+              internalRef: (row.data['internalRef'] as string | undefined) ?? null,
+              serialNumber: (row.data['serialNumber'] as string | undefined) ?? null,
+              description: (row.data['description'] as string | undefined) ?? null,
+              brand: (row.data['brand'] as string | undefined) ?? null,
+              model: (row.data['model'] as string | undefined) ?? null,
+              manufacturer: (row.data['manufacturer'] as string | undefined) ?? null,
+              categoryId: (row.data['categoryId'] as string | undefined) ?? null,
+              supplierName: (row.data['supplierName'] as string | undefined) ?? null,
+              purchasePriceCents: (row.data['purchasePriceCents'] as number | undefined) ?? null,
+              purchaseDate: row.data['purchaseDate']
+                ? new Date(row.data['purchaseDate'] as string)
+                : null,
+              warrantyEndDate: row.data['warrantyEndDate']
+                ? new Date(row.data['warrantyEndDate'] as string)
+                : null,
+              status: 'AVAILABLE',
+            },
+          });
+          await tx.assetStatusHistory.create({
+            data: {
+              assetId: asset.id,
+              organizationId,
+              fromStatus: null,
+              toStatus: 'AVAILABLE',
+              actorUserId: userId,
+              reason: 'Import CSV',
+            },
+          });
+        }
+      });
+    }
+
+    if (newRows.length > 0) {
+      await this.audit.log({
+        organizationId,
+        actorUserId: userId,
+        action: 'asset.imported',
+        entityType: 'Asset',
+        metadata: { count: newRows.length },
+      });
+    }
+
+    return {
+      created: newRows.length,
+      skippedDuplicates: preview.summary.duplicates,
+      invalid: preview.summary.invalid,
+    };
+  }
+
   async parseAndClassify(
     buffer: Buffer,
     mapping: Record<string, string>,

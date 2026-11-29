@@ -74,6 +74,28 @@ export interface AssetListResult {
   pageSize: number;
 }
 
+export function buildAssetWhere(
+  organizationId: string,
+  query: AssetListQuery,
+): Prisma.AssetWhereInput {
+  return {
+    organizationId,
+    ...(query.status ? { status: query.status } : { archivedAt: null }),
+    ...(query.categoryId ? { categoryId: query.categoryId } : {}),
+    ...(query.establishmentId ? { establishmentId: query.establishmentId } : {}),
+    ...(query.locationId ? { locationId: query.locationId } : {}),
+    ...(query.q
+      ? {
+          OR: [
+            { name: { contains: query.q, mode: 'insensitive' } },
+            { internalRef: { contains: query.q, mode: 'insensitive' } },
+            { serialNumber: { contains: query.q, mode: 'insensitive' } },
+          ],
+        }
+      : {}),
+  };
+}
+
 @Injectable()
 export class AssetsService {
   constructor(
@@ -262,22 +284,7 @@ export class AssetsService {
     const { organizationId } = TenantContext.get();
     const page = Math.max(query.page ?? 1, 1);
     const pageSize = Math.min(Math.max(query.pageSize ?? 25, 1), 100);
-    const where: Prisma.AssetWhereInput = {
-      organizationId,
-      ...(query.status ? { status: query.status } : { archivedAt: null }),
-      ...(query.categoryId ? { categoryId: query.categoryId } : {}),
-      ...(query.establishmentId ? { establishmentId: query.establishmentId } : {}),
-      ...(query.locationId ? { locationId: query.locationId } : {}),
-      ...(query.q
-        ? {
-            OR: [
-              { name: { contains: query.q, mode: 'insensitive' } },
-              { internalRef: { contains: query.q, mode: 'insensitive' } },
-              { serialNumber: { contains: query.q, mode: 'insensitive' } },
-            ],
-          }
-        : {}),
-    };
+    const where = buildAssetWhere(organizationId, query);
     const [total, items] = await Promise.all([
       prisma.asset.count({ where }),
       prisma.asset.findMany({
