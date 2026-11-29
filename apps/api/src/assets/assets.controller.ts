@@ -1,4 +1,4 @@
-import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { Body, Controller, Get, Param, Patch, Post, Query } from '@nestjs/common';
 import { z } from 'zod';
 import { AssetStatus } from '@matelio/database';
 import { ZodPipe } from '../common/zod.pipe';
@@ -37,6 +37,18 @@ const statusSchema = z.object({
   reason: z.string().max(500).optional(),
 });
 
+const listQuerySchema = z.object({
+  q: z.string().max(200).optional(),
+  status: z.nativeEnum(AssetStatus).optional(),
+  categoryId: z.string().optional(),
+  establishmentId: z.string().optional(),
+  locationId: z.string().optional(),
+  page: z.coerce.number().int().min(1).optional(),
+  pageSize: z.coerce.number().int().min(1).max(100).optional(),
+  sort: z.enum(['name', 'createdAt', 'status']).optional(),
+  dir: z.enum(['asc', 'desc']).optional(),
+});
+
 const WRITE_ROLES = ['OWNER', 'ADMINISTRATOR', 'ASSET_MANAGER'] as const;
 
 @Controller('organizations/current/assets')
@@ -48,6 +60,12 @@ export class AssetsController {
   @RequiresRole(...WRITE_ROLES)
   create(@Body(new ZodPipe(assetSchema)) body: z.infer<typeof assetSchema>) {
     return this.assets.create(body);
+  }
+
+  @Get()
+  @UseTenant()
+  list(@Query(new ZodPipe(listQuerySchema)) query: z.infer<typeof listQuerySchema>) {
+    return this.assets.list(query);
   }
 
   @Get(':id')
