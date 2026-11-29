@@ -11,6 +11,7 @@ import { MembersModule } from './members/members.module';
 import { AuditModule } from './audit/audit.module';
 import { CategoriesModule } from './categories/categories.module';
 import { LocationsModule } from './locations/locations.module';
+import { AssetsModule } from './assets/assets.module';
 
 const isProduction = process.env.NODE_ENV === 'production';
 
@@ -34,6 +35,7 @@ const isProduction = process.env.NODE_ENV === 'production';
     AuditModule,
     CategoriesModule,
     LocationsModule,
+    AssetsModule,
   ],
   providers: [{ provide: APP_GUARD, useClass: ThrottlerGuard }],
 })

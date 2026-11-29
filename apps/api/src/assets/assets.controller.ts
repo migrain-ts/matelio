@@ -1,0 +1,81 @@
+import { Body, Controller, Get, Param, Patch, Post } from '@nestjs/common';
+import { z } from 'zod';
+import { AssetStatus } from '@matelio/database';
+import { ZodPipe } from '../common/zod.pipe';
+import { UseTenant } from '../tenancy/use-tenant.decorator';
+import { RequiresRole } from '../tenancy/requires-role.decorator';
+import { AssetsService } from './assets.service';
+
+const isoDate = z
+  .string()
+  .refine((value) => !Number.isNaN(Date.parse(value)), 'invalid ISO date')
+  .transform((value) => new Date(value));
+
+export const assetSchema = z.object({
+  name: z.string().trim().min(1).max(120),
+  categoryId: z.string().min(1).optional(),
+  establishmentId: z.string().min(1).optional(),
+  locationId: z.string().min(1).optional(),
+  internalRef: z.string().max(120).optional(),
+  serialNumber: z.string().max(120).optional(),
+  description: z.string().max(2000).optional(),
+  brand: z.string().max(80).optional(),
+  model: z.string().max(80).optional(),
+  manufacturer: z.string().max(80).optional(),
+  status: z.enum(['PENDING_RECEPTION', 'AVAILABLE']).optional(),
+  purchaseDate: isoDate.optional(),
+  purchasePriceCents: z.number().int().min(0).optional(),
+  currency: z.string().length(3).optional(),
+  supplierName: z.string().max(120).optional(),
+  warrantyEndDate: isoDate.optional(),
+  notes: z.string().max(5000).optional(),
+  customFields: z.record(z.unknown()).optional(),
+});
+
+const statusSchema = z.object({
+  toStatus: z.nativeEnum(AssetStatus),
+  reason: z.string().max(500).optional(),
+});
+
+const WRITE_ROLES = ['OWNER', 'ADMINISTRATOR', 'ASSET_MANAGER'] as const;
+
+@Controller('organizations/current/assets')
+export class AssetsController {
+  constructor(private readonly assets: AssetsService) {}
+
+  @Post()
+  @UseTenant()
+  @RequiresRole(...WRITE_ROLES)
+  create(@Body(new ZodPipe(assetSchema)) body: z.infer<typeof assetSchema>) {
+    return this.assets.create(body);
+  }
+
+  @Get(':id')
+  @UseTenant()
+  getById(@Param('id') id: string) {
+    return this.assets.getById(id);
+  }
+
+  @Patch(':id')
+  @UseTenant()
+  @RequiresRole(...WRITE_ROLES)
+  update(@Param('id') id: string, @Body(new ZodPipe(assetSchema.partial())) body: Partial<z.infer<typeof assetSchema>>) {
+    return this.assets.update(id, body);
+  }
+
+  @Post(':id/status')
+  @UseTenant()
+  @RequiresRole(...WRITE_ROLES)
+  changeStatus(
+    @Param('id') id: string,
+    @Body(new ZodPipe(statusSchema)) body: z.infer<typeof statusSchema>,
+  ) {
+    return this.assets.changeStatus(id, body.toStatus, body.reason);
+  }
+
+  @Get(':id/history')
+  @UseTenant()
+  history(@Param('id') id: string) {
+    return this.assets.history(id);
+  }
+}
