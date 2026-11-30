@@ -11,7 +11,7 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}): Pro
   if (options.orgId) {
     headers['X-Matelio-Organization'] = options.orgId;
   }
-  if (options.body !== undefined) {
+  if (options.body !== undefined && !(options.body instanceof FormData)) {
     headers['Content-Type'] = 'application/json';
   }
   return fetch(`${API_URL}${path}`, {
