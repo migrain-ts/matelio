@@ -362,6 +362,15 @@ export class AssetsService {
       if (!location) {
         throw new BadRequestException('Unknown location');
       }
+      if (
+        input.establishmentId &&
+        location.establishmentId &&
+        location.establishmentId !== input.establishmentId
+      ) {
+        throw new BadRequestException(
+          'The location does not belong to the selected establishment',
+        );
+      }
     }
   }
 

@@ -6,7 +6,7 @@ import { prisma } from '@matelio/database';
 import { TenantContext } from '../tenancy/tenant.context';
 import { AuditService } from '../audit/audit.service';
 import { CategoriesService } from '../categories/categories.service';
-import { ImportService } from './import.service';
+import { ImportService, parseDateToIso } from './import.service';
 
 const hasDatabase = Boolean(process.env.DATABASE_URL);
 const RUN = `imp-${Date.now()}`;
@@ -148,5 +148,32 @@ describe('ImportService.parseAndClassify', () => {
     );
     expect(second.created).toBe(0);
     expect(second.skippedDuplicates).toBe(4);
+  });
+
+  it.skipIf(!hasDatabase)('counts real file lines when blank lines precede rows', async () => {
+    const csv = Buffer.from('Nom,N° de série\r\n\r\nPremier,SN-BLANK-1\r\n\r\nDeuxième,SN-BLANK-2\r\n');
+    const preview = await asOrg(() =>
+      service.parseAndClassify(csv, { Nom: 'name', 'N° de série': 'serialNumber' }),
+    );
+    expect(preview.rows.map((row) => row.line)).toEqual([3, 5]);
+    expect(preview.summary).toEqual({ total: 2, new: 2, duplicates: 0, invalid: 0 });
+  });
+});
+
+describe('parseDateToIso', () => {
+  it('rejects bare years and loose strings', () => {
+    expect(parseDateToIso('2024')).toBeNull();
+    expect(parseDateToIso('mai 2024')).toBeNull();
+    expect(parseDateToIso('')).toBeNull();
+  });
+
+  it('accepts iso dates and datetimes', () => {
+    expect(parseDateToIso('2024-05-01')).toBe('2024-05-01');
+    expect(parseDateToIso('2024-05-01T10:30:00Z')).toBe('2024-05-01');
+  });
+
+  it('accepts french dates', () => {
+    expect(parseDateToIso('01/05/2024')).toBe('2024-05-01');
+    expect(parseDateToIso('31/02/2024')).toBeNull();
   });
 });

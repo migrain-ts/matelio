@@ -136,4 +136,19 @@ describe('CategoriesService', () => {
     expect(defs).toHaveLength(1);
     expect(defs[0]?.key).toBe('expiration');
   });
+
+  it.skipIf(!hasDatabase)('reports a duplicate field key distinctly from a duplicate name', async () => {
+    const error = await asOrg(() =>
+      service.create({
+        name: 'Doublons',
+        kind: 'PHYSICAL',
+        fields: [
+          { key: 'os', label: 'OS', type: 'TEXT', required: false, options: [], trackedForAlerts: false, position: 0 },
+          { key: 'os', label: 'OS bis', type: 'TEXT', required: false, options: [], trackedForAlerts: false, position: 1 },
+        ],
+      }),
+    ).catch((caught: Error) => caught);
+    expect(error).toBeInstanceOf(BadRequestException);
+    expect((error as Error).message).toMatch(/Duplicate field key/);
+  });
 });

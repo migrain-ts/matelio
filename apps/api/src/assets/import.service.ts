@@ -147,8 +147,9 @@ export class ImportService {
     const fileRefs = new Set<string>();
     const fileSerials = new Set<string>();
 
+    const lineNumbers = this.realLineNumbers(buffer, records.length);
     const rows: ImportPreviewRow[] = records.map((record, index) => {
-      const line = index + 2;
+      const line = lineNumbers[index] ?? index + 2;
       const data: Record<string, unknown> = {};
       for (const [column, target] of Object.entries(mapping)) {
         const raw = (record[column] ?? '').trim();
@@ -231,6 +232,21 @@ export class ImportService {
     };
   }
 
+  /** Numéros de lignes réelles des enregistrements (les lignes vides du fichier décalent index+2). */
+  private realLineNumbers(buffer: Buffer, count: number): number[] {
+    const lines = buffer.toString('utf-8').split(/\r?\n/);
+    const result: number[] = [];
+    let seen = 0;
+    for (let index = 1; index < lines.length && seen < count; index += 1) {
+      if (lines[index].trim() === '') {
+        continue;
+      }
+      seen += 1;
+      result.push(index + 1);
+    }
+    return result;
+  }
+
   private parseCsv(buffer: Buffer): Record<string, string>[] {
     const firstLine = buffer.toString('utf-8').split('\n', 1)[0] ?? '';
     const delimiter = (firstLine.match(/;/g)?.length ?? 0) > (firstLine.match(/,/g)?.length ?? 0) ? ';' : ',';
@@ -281,10 +297,20 @@ export function parseDateToIso(raw: string): string | null {
   const french = raw.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
   if (french) {
     const [, day, month, year] = french;
-    const iso = `${year}-${month}-${day}`;
-    return Number.isNaN(Date.parse(iso)) ? null : iso;
+    const date = new Date(Date.UTC(Number(year), Number(month) - 1, Number(day)));
+    if (
+      date.getUTCFullYear() !== Number(year) ||
+      date.getUTCMonth() !== Number(month) - 1 ||
+      date.getUTCDate() !== Number(day)
+    ) {
+      return null;
+    }
+    return date.toISOString().slice(0, 10);
   }
-  const parsed = Date.parse(raw);
+  if (!/^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:?\d{2})?)?$/.test(raw)) {
+    return null;
+  }
+  const parsed = Date.parse(raw.replace(' ', 'T'));
   if (Number.isNaN(parsed)) {
     return null;
   }

@@ -70,4 +70,13 @@ describe('assets http contract (PATCH null clears fields)', () => {
     expect(response.body.serialNumber).toBeNull();
     expect(response.body.brand).toBeNull();
   });
+
+  it.skipIf(!hasDatabase)('rejects a bare year as a purchase date', async () => {
+    const response = await request(server)
+      .patch(`/organizations/current/assets/${assetId}`)
+      .set('Cookie', `matelio_session=${session}`)
+      .set('X-Matelio-Organization', orgId)
+      .send({ purchaseDate: '2024' });
+    expect(response.status).toBe(400);
+  });
 });

@@ -232,4 +232,27 @@ describe('AssetsService', () => {
       expect(final.archivedAt).toBeNull();
     }
   });
+
+  it.skipIf(!hasDatabase)('rejects a location from a different establishment', async () => {
+    const establishmentA = await prisma.establishment.create({
+      data: { organizationId: orgId, name: `Est A ${RUN}` },
+    });
+    const establishmentB = await prisma.establishment.create({
+      data: { organizationId: orgId, name: `Est B ${RUN}` },
+    });
+    const locationB = await prisma.location.create({
+      data: { organizationId: orgId, establishmentId: establishmentB.id, name: `Loc B ${RUN}` },
+    });
+    await expect(
+      asOrg(() =>
+        assets.create({
+          name: 'Incohérent',
+          establishmentId: establishmentA.id,
+          locationId: locationB.id,
+        }),
+      ),
+    ).rejects.toThrowError(BadRequestException);
+    await prisma.location.deleteMany({ where: { organizationId: orgId } });
+    await prisma.establishment.deleteMany({ where: { organizationId: orgId } });
+  });
 });

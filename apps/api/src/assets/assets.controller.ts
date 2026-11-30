@@ -24,7 +24,11 @@ import { ExportService } from './export.service';
 
 const isoDate = z
   .string()
-  .refine((value) => !Number.isNaN(Date.parse(value)), 'invalid ISO date')
+  .regex(
+    /^\d{4}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d{1,3})?)?(Z|[+-]\d{2}:?\d{2})?)?$/,
+    'invalid ISO date, expected YYYY-MM-DD',
+  )
+  .refine((value) => !Number.isNaN(Date.parse(value.replace(' ', 'T'))), 'invalid ISO date')
   .transform((value) => new Date(value));
 
 export const assetSchema = z.object({

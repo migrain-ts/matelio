@@ -70,7 +70,6 @@ export class ExportService {
         location: { select: { name: true } },
       },
       orderBy: { name: 'asc' },
-      take: 10000,
     });
 
     const rows = assets.map((asset) => ({
