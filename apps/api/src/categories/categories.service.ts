@@ -25,6 +25,12 @@ export interface CategoryInput {
   fields: FieldInput[];
 }
 
+export interface CategoryUpdate {
+  name?: string | undefined;
+  kind?: AssetKind | undefined;
+  fields?: FieldInput[] | undefined;
+}
+
 export type CategoryWithFields = Category & { fields: CategoryField[] };
 
 @Injectable()
@@ -74,7 +80,7 @@ export class CategoriesService {
 
   async update(
     id: string,
-    input: Partial<CategoryInput>,
+    input: CategoryUpdate,
   ): Promise<CategoryWithFields> {
     const { organizationId, userId } = TenantContext.get();
     const existing = await prisma.category.findFirst({

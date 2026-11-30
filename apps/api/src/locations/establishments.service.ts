@@ -5,8 +5,8 @@ import { AuditService } from '../audit/audit.service';
 
 export interface EstablishmentInput {
   name: string;
-  address?: string;
-  description?: string;
+  address?: string | undefined;
+  description?: string | undefined;
 }
 
 @Injectable()
@@ -26,7 +26,12 @@ export class EstablishmentsService {
     try {
       return await prisma.$transaction(async (tx) => {
         const establishment = await tx.establishment.create({
-          data: { organizationId, ...input },
+          data: {
+            organizationId,
+            name: input.name,
+            ...(input.address !== undefined ? { address: input.address } : {}),
+            ...(input.description !== undefined ? { description: input.description } : {}),
+          },
         });
         await this.audit.log(
           {
@@ -56,7 +61,14 @@ export class EstablishmentsService {
     }
     try {
       return await prisma.$transaction(async (tx) => {
-        const establishment = await tx.establishment.update({ where: { id }, data: input });
+        const establishment = await tx.establishment.update({
+          where: { id },
+          data: {
+            ...(input.name !== undefined ? { name: input.name } : {}),
+            ...(input.address !== undefined ? { address: input.address } : {}),
+            ...(input.description !== undefined ? { description: input.description } : {}),
+          },
+        });
         await this.audit.log(
           {
             organizationId,

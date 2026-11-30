@@ -6,9 +6,9 @@ import { translateUnique } from './establishments.service';
 
 export interface LocationInput {
   name: string;
-  establishmentId?: string;
-  parentId?: string;
-  description?: string;
+  establishmentId?: string | undefined;
+  parentId?: string | undefined;
+  description?: string | undefined;
 }
 
 export interface LocationNode extends Location {

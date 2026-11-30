@@ -24,23 +24,23 @@ import { translateUnique } from '../locations/establishments.service';
 
 export interface AssetInput {
   name: string;
-  categoryId?: string;
-  establishmentId?: string;
-  locationId?: string;
-  internalRef?: string;
-  serialNumber?: string;
-  description?: string;
-  brand?: string;
-  model?: string;
-  manufacturer?: string;
-  status?: 'PENDING_RECEPTION' | 'AVAILABLE';
-  purchaseDate?: Date;
-  purchasePriceCents?: number;
-  currency?: string;
-  supplierName?: string;
-  warrantyEndDate?: Date;
-  notes?: string;
-  customFields?: Record<string, unknown>;
+  categoryId?: string | undefined;
+  establishmentId?: string | undefined;
+  locationId?: string | undefined;
+  internalRef?: string | undefined;
+  serialNumber?: string | undefined;
+  description?: string | undefined;
+  brand?: string | undefined;
+  model?: string | undefined;
+  manufacturer?: string | undefined;
+  status?: 'PENDING_RECEPTION' | 'AVAILABLE' | undefined;
+  purchaseDate?: Date | undefined;
+  purchasePriceCents?: number | undefined;
+  currency?: string | undefined;
+  supplierName?: string | undefined;
+  warrantyEndDate?: Date | undefined;
+  notes?: string | undefined;
+  customFields?: Record<string, unknown> | undefined;
 }
 
 export type AssetSheet = Asset & {
@@ -52,15 +52,15 @@ export type AssetSheet = Asset & {
 };
 
 export interface AssetListQuery {
-  q?: string;
-  status?: AssetStatus;
-  categoryId?: string;
-  establishmentId?: string;
-  locationId?: string;
-  page?: number;
-  pageSize?: number;
-  sort?: 'name' | 'createdAt' | 'status';
-  dir?: 'asc' | 'desc';
+  q?: string | undefined;
+  status?: AssetStatus | undefined;
+  categoryId?: string | undefined;
+  establishmentId?: string | undefined;
+  locationId?: string | undefined;
+  page?: number | undefined;
+  pageSize?: number | undefined;
+  sort?: 'name' | 'createdAt' | 'status' | undefined;
+  dir?: 'asc' | 'desc' | undefined;
 }
 
 export interface AssetListResult {

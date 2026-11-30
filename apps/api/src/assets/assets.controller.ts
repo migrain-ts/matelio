@@ -14,7 +14,7 @@ import {
 import { FileInterceptor } from '@nestjs/platform-express';
 import type { Response } from 'express';
 import { z } from 'zod';
-import { AssetStatus } from '@matelio/database';
+import { AssetStatus, type Asset, type AssetStatusHistory } from '@matelio/database';
 import { ZodPipe } from '../common/zod.pipe';
 import { UseTenant } from '../tenancy/use-tenant.decorator';
 import { RequiresRole } from '../tenancy/requires-role.decorator';
@@ -130,7 +130,7 @@ export class AssetsController {
   @Post()
   @UseTenant()
   @RequiresRole(...WRITE_ROLES)
-  create(@Body(new ZodPipe(assetSchema)) body: z.infer<typeof assetSchema>) {
+  create(@Body(new ZodPipe(assetSchema)) body: z.infer<typeof assetSchema>): Promise<Asset> {
     return this.assets.create(body);
   }
 
@@ -149,7 +149,7 @@ export class AssetsController {
   @Patch(':id')
   @UseTenant()
   @RequiresRole(...WRITE_ROLES)
-  update(@Param('id') id: string, @Body(new ZodPipe(assetSchema.partial())) body: Partial<z.infer<typeof assetSchema>>) {
+  update(@Param('id') id: string, @Body(new ZodPipe(assetSchema.partial())) body: Partial<z.infer<typeof assetSchema>>): Promise<Asset> {
     return this.assets.update(id, body);
   }
 
@@ -159,13 +159,13 @@ export class AssetsController {
   changeStatus(
     @Param('id') id: string,
     @Body(new ZodPipe(statusSchema)) body: z.infer<typeof statusSchema>,
-  ) {
+  ): Promise<Asset> {
     return this.assets.changeStatus(id, body.toStatus, body.reason);
   }
 
   @Get(':id/history')
   @UseTenant()
-  history(@Param('id') id: string) {
+  history(@Param('id') id: string): Promise<AssetStatusHistory[]> {
     return this.assets.history(id);
   }
 }
