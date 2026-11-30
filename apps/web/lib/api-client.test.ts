@@ -22,4 +22,14 @@ describe('apiFetch', () => {
     expect((init.headers as Record<string, string>)['Content-Type']).toBe('application/json');
     expect(init.body).toBe('{"a":1}');
   });
+
+  it('passes a FormData body through untouched, without a manual content-type', async () => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(new Response('{}', { status: 201 })));
+    const form = new FormData();
+    form.set('file', 'csv');
+    await apiFetch('/x', { method: 'POST', body: form });
+    const [, init] = vi.mocked(fetch).mock.calls[0] as [string, RequestInit];
+    expect(init.body).toBe(form);
+    expect((init.headers as Record<string, string>)['Content-Type']).toBeUndefined();
+  });
 });

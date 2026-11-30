@@ -18,6 +18,11 @@ export async function apiFetch(path: string, options: ApiFetchOptions = {}): Pro
     method: options.method ?? 'GET',
     credentials: 'include',
     headers,
-    ...(options.body !== undefined ? { body: JSON.stringify(options.body) } : {}),
+    ...(options.body !== undefined
+      ? {
+          body:
+            options.body instanceof FormData ? options.body : JSON.stringify(options.body),
+        }
+      : {}),
   });
 }
