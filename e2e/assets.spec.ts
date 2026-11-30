@@ -61,6 +61,7 @@ test.describe('asset registry journey', () => {
     await test.step('complete the sheet: serial number and custom field', async () => {
       await page.getByLabel('N° de série').fill('SN-DUP-001');
       await page.getByLabel('Date de suivi').fill('2026-06-30');
+      await page.getByLabel('Notes').fill('Premier parc');
       await page.getByRole('button', { name: 'Enregistrer' }).click();
       await expect(page.getByText('SN-DUP-001').first()).toBeVisible();
     });
@@ -90,6 +91,14 @@ test.describe('asset registry journey', () => {
         page.getByText('Disponible → En maintenance', { exact: true }),
       ).toBeVisible();
       await expect(page.getByText('Motif : Écran cassé')).toBeVisible();
+    });
+
+    await test.step('clearing a field persists after save', async () => {
+      await page.getByLabel('Notes').fill('');
+      await page.getByRole('button', { name: 'Enregistrer' }).click();
+      await expect(
+        page.getByRole('paragraph').filter({ hasText: 'Premier parc' }),
+      ).toBeHidden();
     });
 
     await test.step('import a csv with 3 new rows and 1 duplicate', async () => {

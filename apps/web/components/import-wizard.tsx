@@ -10,6 +10,7 @@ import {
   IMPORTABLE_FIELDS,
   type ImportableField,
 } from '@/lib/import-mapping';
+import { detectDelimiter, splitCsvLine } from '@/lib/custom-fields';
 import { Button } from '@/components/ui/button';
 import { Select } from '@/components/ui/select';
 
@@ -68,10 +69,7 @@ export function ImportWizard({ orgId }: { orgId: string }) {
     reader.onload = () => {
       const text = String(reader.result ?? '');
       const firstLine = text.split(/\r?\n/)[0] ?? '';
-      const csvHeaders = firstLine
-        .split(',')
-        .map((cell) => cell.trim().replace(/^"(.*)"$/, '$1'))
-        .filter(Boolean);
+      const csvHeaders = splitCsvLine(firstLine, detectDelimiter(firstLine)).filter(Boolean);
       setHeaders(csvHeaders);
       setMapping(guessMapping(csvHeaders));
     };

@@ -6,6 +6,7 @@ import { apiFetch } from '@/lib/api-client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select } from '@/components/ui/select';
+import { lostKeys } from '@/lib/custom-fields';
 
 export interface CategoryFieldRow {
   key: string;
@@ -72,6 +73,21 @@ export function CategoryForm({
     };
     setStatus('saving');
     setError('');
+    if (mode === 'edit') {
+      const lost = lostKeys(
+        (initial?.fields ?? []).map((field) => field.key),
+        body.fields.map((field) => field.key),
+      );
+      if (lost.length > 0) {
+        const confirmed = window.confirm(
+          `Les champs retirés ou renommés (${lost.join(', ')}) perdront les valeurs stockées sur les actifs à leur prochaine modification. Continuer ?`,
+        );
+        if (!confirmed) {
+          setStatus('idle');
+          return;
+        }
+      }
+    }
     const response = await apiFetch(
       mode === 'create'
         ? '/organizations/current/categories'

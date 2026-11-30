@@ -66,9 +66,9 @@ export function AssetForm({
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const data = new FormData(event.currentTarget);
-    const text = (key: string) => {
+    const optionalText = (key: string) => {
       const value = String(data.get(key) ?? '').trim();
-      return value || undefined;
+      return value || null;
     };
     const customFields: Record<string, unknown> = {};
     for (const field of fields) {
@@ -81,29 +81,45 @@ export function AssetForm({
       }
     }
     const price = String(data.get('purchasePrice') ?? '').trim();
-    const body = {
-      name: String(data.get('name') ?? '').trim(),
-      ...(categoryId ? { categoryId } : {}),
-      ...(isCreate
-        ? {}
-        : {
-            establishmentId: String(data.get('establishmentId') ?? '') || undefined,
-            locationId: String(data.get('locationId') ?? '') || undefined,
-            internalRef: text('internalRef'),
-            serialNumber: text('serialNumber'),
-            description: text('description'),
-            brand: text('brand'),
-            model: text('model'),
-            manufacturer: text('manufacturer'),
-            purchaseDate: text('purchaseDate'),
-            purchasePriceCents: price ? Math.round(Number(price) * 100) : undefined,
-            supplierName: text('supplierName'),
-            warrantyEndDate: text('warrantyEndDate'),
-            notes: text('notes'),
-            customFields,
-          }),
-      ...(isCreate ? { internalRef: text('internalRef') } : {}),
-    };
+    const body = isCreate
+      ? {
+          name: String(data.get('name') ?? '').trim(),
+          ...(categoryId ? { categoryId } : {}),
+          internalRef: optionalText('internalRef'),
+        }
+      : {
+          name: String(data.get('name') ?? '').trim(),
+          // En édition, les champs vidés partent explicitement à null pour
+          // être effacés côté api (une clé absente = inchangée).
+          categoryId: categoryId || null,
+          establishmentId: String(data.get('establishmentId') ?? '') || null,
+          locationId: String(data.get('locationId') ?? '') || null,
+          internalRef: optionalText('internalRef'),
+          serialNumber: optionalText('serialNumber'),
+          description: optionalText('description'),
+          brand: optionalText('brand'),
+          model: optionalText('model'),
+          manufacturer: optionalText('manufacturer'),
+          purchaseDate: optionalText('purchaseDate'),
+          purchasePriceCents: price ? Math.round(Number(price) * 100) : null,
+          supplierName: optionalText('supplierName'),
+          warrantyEndDate: optionalText('warrantyEndDate'),
+          notes: optionalText('notes'),
+          customFields,
+        };
+
+    if (
+      !isCreate &&
+      categoryId !== (initial?.categoryId ?? '') &&
+      Object.keys(initial?.customFields ?? {}).length > 0
+    ) {
+      const confirmed = window.confirm(
+        'Changer de catégorie perdra les valeurs des champs personnalisés existants sur cette fiche. Continuer ?',
+      );
+      if (!confirmed) {
+        return;
+      }
+    }
 
     setStatus('saving');
     setErrorMessage('');
