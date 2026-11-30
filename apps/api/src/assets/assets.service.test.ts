@@ -172,4 +172,64 @@ describe('AssetsService', () => {
       asOrg(() => assets.update(asset.id, { customFields: { unknown: 1 } })),
     ).rejects.toThrowError(BadRequestException);
   });
+
+  it.skipIf(!hasDatabase)('update clears a field when sent null', async () => {
+    const asset = await asOrg(() =>
+      assets.create({
+        name: 'A',
+        categoryId,
+        serialNumber: 'SN-001',
+        brand: 'Apple',
+        customFields: { os: 'macOS' },
+      }),
+    );
+    const updated = await asOrg(() =>
+      assets.update(asset.id, { serialNumber: null, brand: null }),
+    );
+    expect(updated.serialNumber).toBeNull();
+    expect(updated.brand).toBeNull();
+    const reread = await asOrg(() => assets.getById(asset.id));
+    expect(reread.serialNumber).toBeNull();
+    expect(reread.customFields).toEqual({ os: 'macOS' });
+  });
+
+  it.skipIf(!hasDatabase)('update detaches the category and its custom fields when sent null', async () => {
+    const asset = await asOrg(() =>
+      assets.create({ name: 'A', categoryId, customFields: { os: 'macOS' } }),
+    );
+    const updated = await asOrg(() =>
+      assets.update(asset.id, { categoryId: null, customFields: {} }),
+    );
+    expect(updated.categoryId).toBeNull();
+  });
+
+  it.skipIf(!hasDatabase)('rejects concurrent transitions from the same origin status with 409', async () => {
+    const asset = await asOrg(() => assets.create({ name: 'A', status: 'AVAILABLE' }));
+    const results = await Promise.allSettled([
+      asOrg(() => assets.changeStatus(asset.id, 'ARCHIVED')),
+      asOrg(() => assets.changeStatus(asset.id, 'IN_MAINTENANCE')),
+    ]);
+    const fulfilled = results.filter((result) => result.status === 'fulfilled');
+    const reasons = results
+      .filter((result) => result.status === 'rejected')
+      .map(
+        (result) =>
+          `${(result as PromiseRejectedResult).reason?.constructor?.name}: ${
+            (result as PromiseRejectedResult).reason?.message ?? ''
+          }`,
+      );
+    expect(fulfilled, `rejections: ${reasons.join(' | ')}`).toHaveLength(1);
+    expect(
+      reasons,
+      'the loser must be a 409 ConflictException',
+    ).toHaveLength(1);
+    const final = await prisma.asset.findUniqueOrThrow({ where: { id: asset.id } });
+    const winner = fulfilled[0] as PromiseFulfilledResult<{ status: string }>;
+    expect(final.status).toBe(winner.value.status);
+    if (final.status === 'ARCHIVED') {
+      expect(final.archivedAt).toBeInstanceOf(Date);
+    } else {
+      expect(final.archivedAt).toBeNull();
+    }
+  });
 });

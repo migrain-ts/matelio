@@ -24,22 +24,22 @@ import { translateUnique } from '../locations/establishments.service';
 
 export interface AssetInput {
   name: string;
-  categoryId?: string | undefined;
-  establishmentId?: string | undefined;
-  locationId?: string | undefined;
-  internalRef?: string | undefined;
-  serialNumber?: string | undefined;
-  description?: string | undefined;
-  brand?: string | undefined;
-  model?: string | undefined;
-  manufacturer?: string | undefined;
+  categoryId?: string | null | undefined;
+  establishmentId?: string | null | undefined;
+  locationId?: string | null | undefined;
+  internalRef?: string | null | undefined;
+  serialNumber?: string | null | undefined;
+  description?: string | null | undefined;
+  brand?: string | null | undefined;
+  model?: string | null | undefined;
+  manufacturer?: string | null | undefined;
   status?: 'PENDING_RECEPTION' | 'AVAILABLE' | undefined;
-  purchaseDate?: Date | undefined;
-  purchasePriceCents?: number | undefined;
+  purchaseDate?: Date | null | undefined;
+  purchasePriceCents?: number | null | undefined;
   currency?: string | undefined;
-  supplierName?: string | undefined;
-  warrantyEndDate?: Date | undefined;
-  notes?: string | undefined;
+  supplierName?: string | null | undefined;
+  warrantyEndDate?: Date | null | undefined;
+  notes?: string | null | undefined;
   customFields?: Record<string, unknown> | undefined;
 }
 
@@ -244,13 +244,19 @@ export class AssetsService {
     }
     const recommissioned = existing.status === 'DECOMMISSIONED' && to === 'AVAILABLE';
     return prisma.$transaction(async (tx) => {
-      const asset = await tx.asset.update({
-        where: { id },
+      const updated = await tx.asset.updateMany({
+        where: { id, organizationId, status: existing.status, archivedAt: null },
         data: {
           status: to,
           ...(to === 'ARCHIVED' ? { archivedAt: new Date() } : {}),
         },
       });
+      if (updated.count === 0) {
+        throw new ConflictException({
+          message: `Cannot move from ${existing.status} to ${to}`,
+          allowedTargets: allowedTargets(existing.status),
+        });
+      }
       await tx.assetStatusHistory.create({
         data: {
           assetId: id,
@@ -276,7 +282,7 @@ export class AssetsService {
         },
         tx,
       );
-      return asset;
+      return tx.asset.findUniqueOrThrow({ where: { id } });
     });
   }
 
@@ -360,7 +366,7 @@ export class AssetsService {
   }
 
   private async assertCustomFieldsValid(
-    categoryId: string | undefined,
+    categoryId: string | null | undefined,
     customFields: Record<string, unknown> | undefined,
   ): Promise<void> {
     const values = customFields ?? {};
