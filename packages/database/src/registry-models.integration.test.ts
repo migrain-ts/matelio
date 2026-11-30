@@ -5,13 +5,10 @@ const hasDatabase = Boolean(process.env.DATABASE_URL);
 const RUN = `reg-${Date.now()}`;
 
 describe('asset registry models', () => {
-  let orgId = '';
-
   async function makeOrg() {
     const org = await prisma.organization.create({
       data: { name: 'Reg Org', slug: `${RUN}-${Math.random().toString(36).slice(2, 8)}` },
     });
-    orgId = org.id;
     return org;
   }
 

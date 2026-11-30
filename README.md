@@ -4,6 +4,22 @@ Open-source asset management for small and mid-sized organizations — every ass
 
 <!-- badges: CI / license — wired once the repository is public -->
 
+## Features (V0.2)
+
+- **Asset registry** — generic assets (IT, vehicles, equipment, non-physical
+  licences), custom fields per category (text, number, date, checkbox,
+  select), tracked dates for future alerts.
+- **Locations** — establishments and hierarchical locations.
+- **Lifecycle statuses** — 11 statuses with a validated transition table,
+  full status history per asset.
+- **Search & filters** — full-text-ish search (name, internal ref, serial
+  number), status/category filters, pagination.
+- **CSV import & export** — column mapping guessed from the headers,
+  duplicate detection (internal ref / serial number), colored preview, then
+  commit; filtered CSV export (Excel-friendly UTF-8 BOM).
+- **Passwordless auth** — magic links, multi-tenant by design, append-only
+  audit log.
+
 ## Prerequisites
 
 - Node.js 22+
@@ -80,6 +96,7 @@ compose stack.
 
 - Product requirements: [docs/product/PRD.md](docs/product/PRD.md)
 - Architecture: [docs/architecture/ARCHITECTURE.md](docs/architecture/ARCHITECTURE.md)
+- Database: [docs/architecture/DATABASE.md](docs/architecture/DATABASE.md)
 - Contributing: [docs/development/CONTRIBUTING.md](docs/development/CONTRIBUTING.md)
 - Self-hosting: [docs/deployment/SELF-HOSTING.md](docs/deployment/SELF-HOSTING.md)
 

@@ -2,7 +2,6 @@ import { ConflictException, Injectable, NotFoundException } from '@nestjs/common
 import { prisma, type Establishment, type Location } from '@matelio/database';
 import { TenantContext } from '../tenancy/tenant.context';
 import { AuditService } from '../audit/audit.service';
-import { translateUnique } from './establishments.service';
 
 export interface LocationInput {
   name: string;

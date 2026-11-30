@@ -33,13 +33,32 @@ de référence sont au PRD §8.
 Voir [MULTI-TENANCY.md](MULTI-TENANCY.md). Les permissions sont vérifiées
 côté backend (guards) — jamais uniquement côté frontend (PRD §16).
 
+## Import/export CSV (V0.2)
+
+- **Import** (`POST /organizations/current/assets/import/preview` et
+  `/commit`) : réservé à OWNER / ADMINISTRATOR / ASSET_MANAGER.
+  Fichier limité à **2 Mo** (`FileInterceptor`), parsing via `csv-parse`
+  (séparateur `,` ou `;` détecté), mapping validé contre la liste des champs
+  importables (`Unknown target field` sinon). Aucune écriture au preview ;
+  le commit n'insère que les lignes classées `new` — les doublons
+  (`internalRef` ou `n° de série` déjà présents dans l'org) sont ignorés et
+  rapportés. Audit `assets.imported {count}`.
+- **Export** (`GET /organizations/current/assets/export.csv`) : accessible à
+  tous les membres de l'org, filtres identiques à la liste, scoping org
+  systématique. Audit `assets.exported {count}`. Côté web, l'export passe
+  par un route handler même origine qui porte le cookie de session et le
+  header d'organisation — jamais de lien direct non authentifié vers l'api.
+
 ## Journal d'audit
 
 - Table **append-only** : le service n'expose ni update ni delete.
 - Les clés de `metadata` matchant `token|password|secret` (insensible à la
   casse, récursif) sont **rejetées** avant insertion.
 - Actions tracées : création d'org, invitations, changements de rôle,
-  retraits, demandes de magic link, connexions, acceptations d'invitation.
+  retraits, demandes de magic link, connexions, acceptations d'invitation,
+  création/modification d'actifs, changements de statut (dont remise en
+  service), imports et exports CSV, CRUD catégories/établissements/
+  emplacements.
 
 ## Divers
 

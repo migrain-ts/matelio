@@ -1,0 +1,5 @@
+Nom,Référence interne,N° de série,Catégorie,Prix,Fournisseur
+Imprimante E2E,IT-E2E-010,SN-IMP-010,Ordinateurs,149.99,Bureau Plus
+Écran E2E,IT-E2E-011,SN-ECR-011,Ordinateurs,299,Chek
+Vidéoprojecteur E2E,IT-E2E-012,SN-VID-012,Ordinateurs,599.5,Chek
+Doublon E2E,IT-E2E-099,SN-DUP-001,Ordinateurs,49,Chek
