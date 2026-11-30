@@ -7,6 +7,7 @@ describe('guessMapping', () => {
       'N° série': 'serialNumber',
       Prix: 'purchasePrice',
     });
+    expect(guessMapping(['N° de série'])).toEqual({ 'N° de série': 'serialNumber' });
   });
 
   it('maps common headers ignoring case, accents and punctuation', () => {
