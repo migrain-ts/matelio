@@ -16,7 +16,7 @@ export interface StatusChangeFormProps {
 
 export function StatusChangeForm({ assetId, orgId, allowedTransitions }: StatusChangeFormProps) {
   const router = useRouter();
-  const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'forbidden'>('idle');
+  const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'forbidden' | 'stale'>('idle');
 
   if (allowedTransitions.length === 0) {
     return <p className="text-sm text-neutral-500">Aucun changement de statut possible.</p>;
@@ -39,8 +39,14 @@ export function StatusChangeForm({ assetId, orgId, allowedTransitions }: StatusC
     if (response.ok) {
       setStatus('idle');
       router.refresh();
+    } else if (response.status === 403) {
+      setStatus('forbidden');
+    } else if (response.status === 409) {
+      // La fiche a changé entre-temps : les cibles proposées sont périmées.
+      setStatus('stale');
+      router.refresh();
     } else {
-      setStatus(response.status === 403 ? 'forbidden' : 'error');
+      setStatus('error');
     }
   }
 
@@ -67,6 +73,11 @@ export function StatusChangeForm({ assetId, orgId, allowedTransitions }: StatusC
           {status === 'saving' ? 'Enregistrement…' : 'Changer le statut'}
         </Button>
       </div>
+      {status === 'stale' ? (
+        <p className="text-sm text-amber-700">
+          Le statut a changé entre-temps — les statuts proposés ont été mis à jour, réessayez.
+        </p>
+      ) : null}
       {status === 'error' ? (
         <p className="text-sm text-red-600">Changement refusé par le serveur.</p>
       ) : null}

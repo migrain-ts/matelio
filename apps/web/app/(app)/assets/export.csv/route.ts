@@ -12,13 +12,18 @@ export async function GET(request: Request): Promise<Response> {
     return new Response('Unauthorized', { status: 401 });
   }
   const search = new URL(request.url).search;
-  const upstream = await fetch(`${API_URL}/organizations/current/assets/export.csv${search}`, {
-    headers: {
-      Cookie: `matelio_session=${session.value}`,
-      'X-Matelio-Organization': organization.organizationId,
-    },
-    cache: 'no-store',
-  });
+  let upstream: Response;
+  try {
+    upstream = await fetch(`${API_URL}/organizations/current/assets/export.csv${search}`, {
+      headers: {
+        Cookie: `matelio_session=${session.value}`,
+        'X-Matelio-Organization': organization.organizationId,
+      },
+      cache: 'no-store',
+    });
+  } catch {
+    return new Response('Export impossible — api injoignable', { status: 502 });
+  }
   if (!upstream.ok) {
     return new Response('Export impossible', { status: upstream.status });
   }

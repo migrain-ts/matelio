@@ -57,11 +57,19 @@ export function AssetForm({
 }: AssetFormProps) {
   const router = useRouter();
   const [categoryId, setCategoryId] = useState(initial?.categoryId ?? '');
+  const [establishmentId, setEstablishmentId] = useState(initial?.establishmentId ?? '');
+  const [locationId, setLocationId] = useState(initial?.locationId ?? '');
   const [status, setStatus] = useState<'idle' | 'saving' | 'error' | 'forbidden'>('idle');
   const [errorMessage, setErrorMessage] = useState('');
 
   const fields = categories.find((category) => category.id === categoryId)?.fields ?? [];
   const isCreate = mode === 'create';
+  const establishmentName = (establishments ?? []).find(
+    (establishment) => establishment.id === establishmentId,
+  )?.name;
+  const visibleLocations = (locations ?? []).filter(
+    (location) => !establishmentId || location.establishmentName === establishmentName,
+  );
 
   async function onSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -92,8 +100,8 @@ export function AssetForm({
           // En édition, les champs vidés partent explicitement à null pour
           // être effacés côté api (une clé absente = inchangée).
           categoryId: categoryId || null,
-          establishmentId: String(data.get('establishmentId') ?? '') || null,
-          locationId: String(data.get('locationId') ?? '') || null,
+          establishmentId: establishmentId || null,
+          locationId: locationId || null,
           internalRef: optionalText('internalRef'),
           serialNumber: optionalText('serialNumber'),
           description: optionalText('description'),
@@ -270,7 +278,23 @@ export function AssetForm({
                 <span className="font-medium">Établissement</span>
                 <Select
                   name="establishmentId"
-                  defaultValue={initial?.establishmentId ?? ''}
+                  value={establishmentId}
+                  onChange={(event) => {
+                    const next = event.target.value;
+                    const nextName = (establishments ?? []).find(
+                      (establishment) => establishment.id === next,
+                    )?.name;
+                    if (
+                      locationId &&
+                      !(locations ?? []).some(
+                        (location) =>
+                          location.id === locationId && location.establishmentName === nextName,
+                      )
+                    ) {
+                      setLocationId('');
+                    }
+                    setEstablishmentId(next);
+                  }}
                 >
                   <option value="">Aucun</option>
                   {(establishments ?? []).map((establishment) => (
@@ -282,9 +306,13 @@ export function AssetForm({
               </label>
               <label className="flex flex-col gap-1 text-sm">
                 <span className="font-medium">Emplacement</span>
-                <Select name="locationId" defaultValue={initial?.locationId ?? ''}>
+                <Select
+                  name="locationId"
+                  value={locationId}
+                  onChange={(event) => setLocationId(event.target.value)}
+                >
                   <option value="">Aucun</option>
-                  {(locations ?? []).map((location) => (
+                  {visibleLocations.map((location) => (
                     <option key={location.id} value={location.id}>
                       {location.establishmentName} — {location.name}
                     </option>

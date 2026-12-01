@@ -73,6 +73,22 @@ export function CategoryForm({
     };
     setStatus('saving');
     setError('');
+    const keyPattern = /^[a-z][a-z0-9_]*$/;
+    const invalidKey = body.fields.find((field) => !keyPattern.test(field.key));
+    if (invalidKey) {
+      setError(
+        `Clé invalide : « ${invalidKey.key} » — minuscules, chiffres et underscore, en commençant par une lettre.`,
+      );
+      setStatus('error');
+      return;
+    }
+    const keys = body.fields.map((field) => field.key);
+    const duplicateKey = keys.find((key, index) => keys.indexOf(key) !== index);
+    if (duplicateKey) {
+      setError(`Clé en double : ${duplicateKey}`);
+      setStatus('error');
+      return;
+    }
     if (mode === 'edit') {
       const lost = lostKeys(
         (initial?.fields ?? []).map((field) => field.key),

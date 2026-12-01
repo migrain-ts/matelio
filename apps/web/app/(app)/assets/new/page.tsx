@@ -13,6 +13,14 @@ export default async function NewAssetPage() {
 
   const store = await cookies();
   const session = store.get('matelio_session');
+  const canWrite = ['OWNER', 'ADMINISTRATOR', 'ASSET_MANAGER'].includes(organization.role);
+  if (!canWrite) {
+    return (
+      <p className="text-sm text-neutral-500">
+        Vous n'avez pas les droits pour créer un actif.
+      </p>
+    );
+  }
   const categories = session
     ? ((await fetchWithSession<CategoryOption[]>(
         '/organizations/current/categories',

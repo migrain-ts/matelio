@@ -14,9 +14,10 @@ Open-source asset management for small and mid-sized organizations — every ass
   full status history per asset.
 - **Search & filters** — full-text-ish search (name, internal ref, serial
   number), status/category filters, pagination.
-- **CSV import & export** — column mapping guessed from the headers,
-  duplicate detection (internal ref / serial number), colored preview, then
-  commit; filtered CSV export (Excel-friendly UTF-8 BOM).
+- **CSV import & export** — column mapping guessed from the headers
+  (`,` or `;`), duplicate detection (internal ref / serial number), colored
+  preview, then commit; filtered CSV export (Excel-friendly UTF-8 BOM).
+  Import expects UTF-8 files ("CSV UTF-8" when saving from Excel).
 - **Passwordless auth** — magic links, multi-tenant by design, append-only
   audit log.
 

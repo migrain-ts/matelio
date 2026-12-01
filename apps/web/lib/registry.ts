@@ -47,13 +47,14 @@ export interface EstablishmentOption {
 export interface LocationNode {
   id: string;
   name: string;
+  description: string | null;
   establishmentId: string;
   parentId: string | null;
   children: LocationNode[];
 }
 
 export interface LocationTreeGroup {
-  establishment: { id: string; name: string } | null;
+  establishment: { id: string; name: string; address: string | null; description: string | null } | null;
   roots: LocationNode[];
 }
 

@@ -104,6 +104,7 @@ export default async function AssetDetailPage({
         ),
       ])
     : [null, null];
+  const canWrite = ['OWNER', 'ADMINISTRATOR', 'ASSET_MANAGER'].includes(organization.role);
 
   const establishments = (tree ?? [])
     .filter((group) => group.establishment)
@@ -183,11 +184,17 @@ export default async function AssetDetailPage({
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Statut</h2>
-        <StatusChangeForm
-          assetId={asset.id}
-          orgId={organization.organizationId}
-          allowedTransitions={asset.allowedTransitions ?? []}
-        />
+        {canWrite ? (
+          <StatusChangeForm
+            assetId={asset.id}
+            orgId={organization.organizationId}
+            allowedTransitions={asset.allowedTransitions ?? []}
+          />
+        ) : (
+          <p className="text-sm text-neutral-500">
+            Seuls les gestionnaires peuvent changer le statut.
+          </p>
+        )}
       </section>
 
       <section className="flex flex-col gap-3">
@@ -213,36 +220,38 @@ export default async function AssetDetailPage({
         )}
       </section>
 
-      <section className="flex flex-col gap-3">
-        <h2 className="text-lg font-semibold">Modifier la fiche</h2>
-        <AssetForm
-          orgId={organization.organizationId}
-          mode="edit"
-          assetId={asset.id}
-          categories={categories ?? []}
-          establishments={establishments}
-          locations={locations}
-          initial={{
-            name: asset.name,
-            categoryId: asset.categoryId,
-            establishmentId: asset.establishmentId,
-            locationId: asset.locationId,
-            internalRef: asset.internalRef,
-            serialNumber: asset.serialNumber,
-            description: asset.description,
-            brand: asset.brand,
-            model: asset.model,
-            manufacturer: asset.manufacturer,
-            purchaseDate: asset.purchaseDate,
-            purchasePriceCents: asset.purchasePriceCents,
-            currency: asset.currency,
-            supplierName: asset.supplierName,
-            warrantyEndDate: asset.warrantyEndDate,
-            notes: asset.notes,
-            customFields: customValues,
-          }}
-        />
-      </section>
+      {canWrite ? (
+        <section className="flex flex-col gap-3">
+          <h2 className="text-lg font-semibold">Modifier la fiche</h2>
+          <AssetForm
+            orgId={organization.organizationId}
+            mode="edit"
+            assetId={asset.id}
+            categories={categories ?? []}
+            establishments={establishments}
+            locations={locations}
+            initial={{
+              name: asset.name,
+              categoryId: asset.categoryId,
+              establishmentId: asset.establishmentId,
+              locationId: asset.locationId,
+              internalRef: asset.internalRef,
+              serialNumber: asset.serialNumber,
+              description: asset.description,
+              brand: asset.brand,
+              model: asset.model,
+              manufacturer: asset.manufacturer,
+              purchaseDate: asset.purchaseDate,
+              purchasePriceCents: asset.purchasePriceCents,
+              currency: asset.currency,
+              supplierName: asset.supplierName,
+              warrantyEndDate: asset.warrantyEndDate,
+              notes: asset.notes,
+              customFields: customValues,
+            }}
+          />
+        </section>
+      ) : null}
     </div>
   );
 }

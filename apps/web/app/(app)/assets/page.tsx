@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import Link from 'next/link';
+import { redirect } from 'next/navigation';
 import { getMe } from '@/lib/auth';
 import {
   buildQueryString,
@@ -51,31 +52,38 @@ export default async function AssetsPage({
 
   const total = result?.total ?? 0;
   const pageSize = result?.pageSize ?? 25;
+  const maxPage = Math.max(Math.ceil(total / pageSize), 1);
+  if (page > maxPage) {
+    redirect(`/assets${buildQueryString({ q, status, categoryId, page: maxPage })}`);
+  }
   const hasNext = page * pageSize < total;
   const hasPrev = page > 1;
+  const canWrite = ['OWNER', 'ADMINISTRATOR', 'ASSET_MANAGER'].includes(organization.role);
 
   return (
     <div className="flex flex-col gap-6">
       <div className="flex items-center justify-between">
         <h1 className="text-2xl font-semibold tracking-tight">Actifs</h1>
-        <div className="flex items-center gap-2">
-          <a
-            href={`/assets/export.csv${buildQueryString({
-              q,
-              status,
-              categoryId,
-            })}`}
-            className="inline-flex h-9 items-center rounded-md border border-neutral-200 bg-white px-4 text-sm font-medium shadow-sm hover:bg-neutral-100"
-          >
-            Exporter
-          </a>
-          <Button asChild variant="outline">
-            <Link href="/assets/import">Importer</Link>
-          </Button>
-          <Button asChild>
-            <Link href="/assets/new">Nouvel actif</Link>
-          </Button>
-        </div>
+        {canWrite ? (
+          <div className="flex items-center gap-2">
+            <a
+              href={`/assets/export.csv${buildQueryString({
+                q,
+                status,
+                categoryId,
+              })}`}
+              className="inline-flex h-9 items-center rounded-md border border-neutral-200 bg-white px-4 text-sm font-medium shadow-sm hover:bg-neutral-100"
+            >
+              Exporter
+            </a>
+            <Button asChild variant="outline">
+              <Link href="/assets/import">Importer</Link>
+            </Button>
+            <Button asChild>
+              <Link href="/assets/new">Nouvel actif</Link>
+            </Button>
+          </div>
+        ) : null}
       </div>
       <AssetFilters
         categories={(categories ?? []).map(({ id, name }) => ({ id, name }))}

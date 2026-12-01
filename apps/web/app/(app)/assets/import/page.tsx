@@ -18,7 +18,8 @@ export default async function ImportAssetsPage() {
         <h1 className="mt-1 text-2xl font-semibold tracking-tight">Importer un CSV</h1>
         <p className="mt-1 text-sm text-neutral-500">
           Les colonnes sont reconnues automatiquement (modifiables). Les doublons (référence
-          interne ou n° de série déjà présent) sont détectés et ignorés.
+          interne ou n° de série déjà présent) sont détectés et ignorés. Fichier attendu en
+          UTF-8 (dans Excel : « CSV UTF-8 »), séparateur , ou ;.
         </p>
       </div>
       <ImportWizard orgId={organization.organizationId} />

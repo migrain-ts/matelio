@@ -2,7 +2,9 @@ import { cookies } from 'next/headers';
 import { getMe } from '@/lib/auth';
 import { fetchWithSession, type LocationTreeGroup } from '@/lib/registry';
 import { LocationTree } from '@/components/location-tree';
-import { EstablishmentForm, LocationCreateForm } from '@/components/establishment-form';
+import { EstablishmentForm, LocationForm } from '@/components/establishment-form';
+
+type LocationOptionFlat = { id: string; name: string; establishmentName: string };
 
 export default async function LocationsSettingsPage() {
   const me = await getMe();
@@ -23,10 +25,13 @@ export default async function LocationsSettingsPage() {
     : [];
   const establishments = tree
     .filter((group) => group.establishment)
-    .map((group) => ({ id: group.establishment!.id, name: group.establishment!.name }));
+    .map((group) => ({
+      id: group.establishment!.id,
+      name: group.establishment!.name,
+    }));
   const locations = tree.flatMap((group) => {
     const establishmentName = group.establishment?.name ?? '';
-    const flatten = (nodes: LocationTreeGroup['roots']): { id: string; name: string; establishmentName: string }[] =>
+    const flatten = (nodes: LocationTreeGroup['roots']): LocationOptionFlat[] =>
       nodes.flatMap((node) => [
         { id: node.id, name: node.name, establishmentName },
         ...flatten(node.children),
@@ -43,18 +48,29 @@ export default async function LocationsSettingsPage() {
         <>
           <section className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">Nouvel établissement</h2>
-            <EstablishmentForm orgId={orgId} />
+            <EstablishmentForm orgId={orgId} mode="create" />
           </section>
           <section className="flex flex-col gap-3">
             <h2 className="text-lg font-semibold">Nouvel emplacement</h2>
-            <LocationCreateForm orgId={orgId} establishments={establishments} locations={locations} />
+            <LocationForm
+              orgId={orgId}
+              mode="create"
+              establishments={establishments}
+              locations={locations}
+            />
           </section>
         </>
       ) : null}
 
       <section className="flex flex-col gap-3">
         <h2 className="text-lg font-semibold">Arbre des emplacements</h2>
-        <LocationTree groups={tree} />
+        <LocationTree
+          groups={tree}
+          orgId={orgId}
+          canWrite={canWrite}
+          establishments={establishments}
+          locations={locations}
+        />
       </section>
     </div>
   );
