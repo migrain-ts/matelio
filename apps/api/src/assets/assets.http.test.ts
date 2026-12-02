@@ -17,10 +17,12 @@ describe('assets http contract (PATCH null clears fields)', () => {
   let session = '';
   let orgId = '';
   let assetId = '';
+  let userId = '';
 
   beforeAll(async () => {
     if (!hasDatabase) return;
     const user = await prisma.user.create({ data: { email: `patch-${RUN}@t.test` } });
+    userId = user.id;
     const org = await prisma.organization.create({ data: { name: 'Patch Org', slug: `patch-${RUN}` } });
     orgId = org.id;
     await prisma.organizationMember.create({
@@ -50,13 +52,15 @@ describe('assets http contract (PATCH null clears fields)', () => {
   afterAll(async () => {
     if (!hasDatabase) return;
     await app.close();
-    await prisma.auditLog.deleteMany({});
-    await prisma.assetStatusHistory.deleteMany({});
-    await prisma.asset.deleteMany({});
-    await prisma.session.deleteMany({});
-    await prisma.organizationMember.deleteMany({});
-    await prisma.organization.deleteMany({});
-    await prisma.user.deleteMany({});
+    // Nettoyage scopé : ne jamais effacer les données d'autres orgs (seed de dev inclus).
+    await prisma.auditLog.deleteMany({ where: { organizationId: orgId } });
+    await prisma.assetStatusHistory.deleteMany({ where: { assetId: assetId } });
+    await prisma.asset.deleteMany({ where: { id: assetId } });
+    await prisma.session.deleteMany({ where: { userId } });
+    await prisma.organizationMember.deleteMany({ where: { organizationId: orgId } });
+    await prisma.organization.deleteMany({ where: { id: orgId } });
+    await prisma.authToken.deleteMany({ where: { email: `patch-${RUN}@t.test` } });
+    await prisma.user.deleteMany({ where: { id: userId } });
     await prisma.$disconnect();
   });
 

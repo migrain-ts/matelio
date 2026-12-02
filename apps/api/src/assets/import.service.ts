@@ -238,7 +238,7 @@ export class ImportService {
     const result: number[] = [];
     let seen = 0;
     for (let index = 1; index < lines.length && seen < count; index += 1) {
-      if (lines[index].trim() === '') {
+      if ((lines[index] ?? '').trim() === '') {
         continue;
       }
       seen += 1;

@@ -94,6 +94,7 @@ export function AssetForm({
           name: String(data.get('name') ?? '').trim(),
           ...(categoryId ? { categoryId } : {}),
           internalRef: optionalText('internalRef'),
+          ...(fields.length > 0 ? { customFields } : {}),
         }
       : {
           name: String(data.get('name') ?? '').trim(),
@@ -198,23 +199,23 @@ export function AssetForm({
         )}
       </div>
 
+      {fields.length > 0 ? (
+        <fieldset className="rounded-md border border-neutral-200 p-4">
+          <legend className="px-1 text-sm font-medium">Champs personnalisés</legend>
+          <div className="grid gap-4 sm:grid-cols-2">
+            {fields.map((field) => (
+              <CustomFieldInput
+                key={field.key}
+                field={field}
+                value={initial?.customFields?.[field.key]}
+              />
+            ))}
+          </div>
+        </fieldset>
+      ) : null}
+
       {isCreate ? null : (
         <>
-          {fields.length > 0 ? (
-            <fieldset className="rounded-md border border-neutral-200 p-4">
-              <legend className="px-1 text-sm font-medium">Champs personnalisés</legend>
-              <div className="grid gap-4 sm:grid-cols-2">
-                {fields.map((field) => (
-                  <CustomFieldInput
-                    key={field.key}
-                    field={field}
-                    value={initial?.customFields?.[field.key]}
-                  />
-                ))}
-              </div>
-            </fieldset>
-          ) : null}
-
           <fieldset className="rounded-md border border-neutral-200 p-4">
             <legend className="px-1 text-sm font-medium">Acquisition</legend>
             <div className="grid gap-4 sm:grid-cols-2">
